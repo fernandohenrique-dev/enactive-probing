@@ -35,14 +35,14 @@ fn assignments() -> [usize; SEED_PAIRS] {
     assignments
 }
 
-fn convention(training_seed: u64, informative: usize) -> Convention {
+pub(super) fn convention(training_seed: u64, informative: usize) -> Convention {
     Convention {
         informative,
         polarity: bit(&mut SplitMix64(training_seed ^ 0x182a_b355_2ffe_4195)),
     }
 }
 
-fn response(
+pub(super) fn response(
     convention: Convention,
     marker: usize,
     direction: usize,
@@ -62,11 +62,29 @@ fn acquire(
     training_seed: u64,
     transfer_seed: u64,
     convention: Convention,
+    record: impl FnMut(Acquisition),
+) {
+    acquire_blocks(
+        training_seed,
+        transfer_seed,
+        convention,
+        ACQUISITION_BLOCKS,
+        0,
+        record,
+    );
+}
+
+pub(super) fn acquire_blocks(
+    training_seed: u64,
+    transfer_seed: u64,
+    convention: Convention,
+    blocks: usize,
+    stream_salt: u64,
     mut record: impl FnMut(Acquisition),
 ) {
-    let mut schedule_rng = SplitMix64(training_seed ^ 0x9a9c_8289_142c_3f6b);
-    let mut noise_rng = SplitMix64(training_seed ^ 0x58ee_113a_f59b_c13d);
-    for block in 0..ACQUISITION_BLOCKS {
+    let mut schedule_rng = SplitMix64(training_seed ^ 0x9a9c_8289_142c_3f6b ^ stream_salt);
+    let mut noise_rng = SplitMix64(training_seed ^ 0x58ee_113a_f59b_c13d ^ stream_salt);
+    for block in 0..blocks {
         let mut schedule = std::array::from_fn::<_, 32, _>(|index| index);
         shuffle(&mut schedule, &mut schedule_rng);
         for (index, flags) in schedule.into_iter().enumerate() {

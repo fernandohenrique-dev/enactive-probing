@@ -16,14 +16,14 @@ const HELP: &str = "Embodied Mind — delayed-bait arena
 
 Usage: embodied-mind-rust [--stage N] [--timing CONDITION] [--dwell N] [--acquisition] [--seed N] [--seeds N] [--ticks N]
 
-  --stage N  Reactive (1, default), fixed dwell (2), shifted timing (4), isolated timing (5), all four conditions and timers (6), active probing (7), or history-relative probe choice (8).
-  --acquisition  Write the Stage 8 acquisition audit.
+  --stage N  Reactive (1, default), fixed dwell (2), shifted timing (4), isolated timing (5), all four conditions and timers (6), active probing (7), history-relative probe choice (8), or contingency reversal (9).
+  --acquisition  Write the Stage 8 or 9 acquisition audit.
   --timing   Stage 5 condition: nutrient-delay or earlier-trap-damage.
   --dwell N  Override the dwell limit in Stages 2, 4, and 5. Use 1 to 10,000 contact ticks.
   --seed N   First seed, a non-negative integer (default: 5000 in Stage 7, 3000 in Stage 6, 1001 otherwise).
   --seeds N  Number of consecutive seeds, from 1 to 1,000 (default: 512 in Stages 6 and 7, 1 otherwise).
   --ticks N  Ticks per episode, from 1 to 10,000 (default: 120).
-             Stage 8 uses the fixed, approved seed ranges and timing.
+             Stages 8 and 9 use fixed, approved seed ranges and timing.
   --help     Show this help.
 
 Writes paired CSV results. Stage 6 writes one row per seed, condition, and dwell limit.
@@ -46,6 +46,7 @@ struct Options {
     sweep: bool,
     probing: bool,
     probe_history: bool,
+    reversal: bool,
     acquisition: bool,
     fixed_dwell: bool,
     timing: BaitTiming,
@@ -60,6 +61,7 @@ fn parse_options() -> Result<Option<Options>, String> {
         sweep: false,
         probing: false,
         probe_history: false,
+        reversal: false,
         acquisition: false,
         fixed_dwell: false,
         timing: BaitTiming::Original,
@@ -101,7 +103,7 @@ fn parse_options() -> Result<Option<Options>, String> {
             .and_then(|arg| arg.parse::<u64>().ok())
             .ok_or_else(|| format!("{flag} requires a non-negative integer"))?;
         match flag.as_str() {
-            "--stage" if matches!(value, 1 | 2 | 4 | 5 | 6 | 7 | 8) => stage = value,
+            "--stage" if matches!(value, 1 | 2 | 4 | 5 | 6 | 7 | 8 | 9) => stage = value,
             "--dwell" if (1..=MAX_TICKS as u64).contains(&value) => {
                 options.dwell_override = NonZeroUsize::new(value as usize);
             }
@@ -124,11 +126,14 @@ fn parse_options() -> Result<Option<Options>, String> {
     options.sweep = stage == 6;
     options.probing = stage == 7;
     options.probe_history = stage == 8;
-    if options.acquisition && !options.probe_history {
-        return Err("--acquisition requires --stage 8".into());
+    options.reversal = stage == 9;
+    if options.acquisition && !matches!(stage, 8 | 9) {
+        return Err("--acquisition requires --stage 8 or 9".into());
     }
-    if options.probe_history && (seed.is_some() || seeds.is_some() || ticks_supplied) {
-        return Err("Stage 8 uses the approved seed ranges and fixed timing".into());
+    if matches!(stage, 8 | 9) && (seed.is_some() || seeds.is_some() || ticks_supplied) {
+        return Err(format!(
+            "Stage {stage} uses the approved seed ranges and fixed timing"
+        ));
     }
     options.fixed_dwell = stage != 1;
     let (default_seed, default_count) = match stage {
@@ -308,7 +313,87 @@ fn write_trial_records(out: &mut impl Write, trials: Vec<probing::Trial>) -> io:
     out.flush()
 }
 
+fn write_reversal(out: &mut impl Write, acquisition: bool) -> io::Result<()> {
+    let mut result = Ok(());
+    if acquisition {
+        writeln!(
+            out,
+            "training_seed,assay_seed,condition,direction,old_marker,new_marker,exposure,position,marker,controlled_marker,donor_direction,replay_direction,shadow_direction,flipped,polarity,shared_probe_cost,shared_pulse,shared_payout"
+        )?;
+        probing::reversal::acquisition_records(|exposure| {
+            let pair = exposure.design;
+            let row = exposure.row;
+            if result.is_ok() {
+                result = writeln!(
+                    out,
+                    "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+                    pair.training_seed,
+                    pair.assay_seed,
+                    pair.condition.id(),
+                    pair.direction(),
+                    pair.old_marker,
+                    pair.new_marker(),
+                    exposure.exposure,
+                    row.position,
+                    row.marker,
+                    row.informative_marker,
+                    row.donor_direction,
+                    row.replay_direction,
+                    row.shadow_direction,
+                    row.flipped,
+                    row.polarity,
+                    row.probe_cost,
+                    row.pulse,
+                    row.payout,
+                );
+            }
+        });
+    } else {
+        writeln!(
+            out,
+            "training_seed,assay_seed,condition,direction,old_marker,new_marker,update_exposures,bout,arm,left_position,right_position,marker_on_left,marker_0_food,marker_1_food,chosen_marker,chosen_position,probe_direction,pulse,chosen_food,stay,decision_tick,feedback_tick,net_energy"
+        )?;
+        probing::reversal::run(|row| {
+            let pair = row.design;
+            if result.is_ok() {
+                result = writeln!(
+                    out,
+                    "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+                    pair.training_seed,
+                    pair.assay_seed,
+                    pair.condition.id(),
+                    pair.direction(),
+                    pair.old_marker,
+                    pair.new_marker(),
+                    row.checkpoint,
+                    row.bout,
+                    row.arm.id(),
+                    row.positions[0],
+                    row.positions[1],
+                    row.marker_on_left,
+                    usize::from(row.food_by_marker[0]),
+                    usize::from(row.food_by_marker[1]),
+                    row.chosen_marker,
+                    row.chosen_position(),
+                    row.direction,
+                    row.pulse,
+                    usize::from(row.food_by_marker[row.chosen_marker]),
+                    usize::from(row.stayed),
+                    probing::DECISION_TICK,
+                    probing::FIRST_PAYOUT_TICK,
+                    row.net_energy,
+                );
+            }
+        });
+    }
+    result?;
+    out.flush()
+}
+
 fn write_pairs(out: &mut impl Write, options: Options) -> io::Result<()> {
+    if options.reversal {
+        return write_reversal(out, options.acquisition);
+    }
     if options.probe_history {
         return write_probe_history(out, options.acquisition);
     }

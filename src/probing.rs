@@ -1,4 +1,5 @@
 pub mod history;
+pub mod reversal;
 
 use crate::arena::{PATCH_COUNT, SplitMix64};
 use crate::policy::{Controller, Cue, FIXED_DWELL_TICKS, Observation, Policy};
