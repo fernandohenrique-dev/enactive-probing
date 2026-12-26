@@ -213,7 +213,7 @@ def within(row):
     return row[1] >= -5 and row[2] <= 5
 
 
-def report(assay, first, assignments, switched, visited, intervals, trace_rows):
+def report(assay, first, switched, visited, intervals, trace_rows):
     pooled, ab, ba, difference = intervals
     print("""# Stage 10 · Self-directed reversal results
 
@@ -251,6 +251,14 @@ Values are percentage points. A reversal effect is final new-marker share in tru
     ]
     for label, passed in checks:
         print(f"| {label} | {'Met' if passed else 'Unmet'} |")
+    print("\n| Active preference used in the decision rule | Percent with 95% interval |\n| --- | ---: |")
+    for label, metric in (
+        ("Pre-switch old marker", "pre_old"),
+        ("Final new marker in true reversal", "reversal_new"),
+        ("Final old marker in sham", "sham_old"),
+    ):
+        est, lo, hi = pooled[metric]
+        print(f"| {label} | {est:.2f} [{lo:.2f}, {hi:.2f}] |")
     print("\n## First-probe trajectory\n")
     print("Values are percentages of frozen bouts with a first probe at the new marker. The two columns for each arm show true reversal and sham, respectively.\n")
     print("| Bouts after boundary | Active reversal | Active sham | Replay reversal | Replay sham | Action-blind reversal | Action-blind sham |")
@@ -270,6 +278,10 @@ Values are percentage points. A reversal effect is final new-marker share in tru
         visit_bouts = first[present, branch + 1, -1]
         print(f"| {label} | {' | '.join(f'{x.sum():,}' for x in values)} | {np.median(visit_bouts):.0f} |")
     print("\nNo-visit trajectories are censored at 4,096 bouts. They stay in the switch and preference denominators.\n")
+    active_reversal = switched[:, 0, 0]
+    matching_replay, matching_blind = switched[active_reversal, 0, 1:].sum(axis=0)
+    print(f"Of {active_reversal.sum():,} active switches in true reversal, {matching_replay:,} had a matching "
+          f"switch in exact replay and {matching_blind:,} had one in the action-blind arm. The two overlaps can include the same block.\n")
     print("| Final active preference diagnostic | True reversal (%) | Sham (%) |")
     print("| --- | ---: | ---: |")
     for name, arm in (("Final snapshot", 0), ("New-site counts held at pre-switch values", 3)):
@@ -298,15 +310,29 @@ Values are percentage points. A reversal effect is final new-marker share in tru
     print("""
 Stay-or-leave accuracy remains secondary. M4 remains a [historical reference](../07-active-probing/README.md).
 
+## Interpretation
+""")
+    start = assay[:, 0, 0, 0, 0].mean() * (100 / BOUTS)
+    reversal = pooled["reversal_new"][0]
+    sham = 100 - pooled["sham_old"][0]
+    print(f"The full approved criteria were {'met' if all(passed for _, passed in checks) else 'unmet'}. "
+          f"Active learners chose the new site in {start:.2f}% of frozen bouts before the boundary, "
+          f"{reversal:.2f}% at the end of true reversal, and {sham:.2f}% at the end of sham. "
+          f"The active contrast combines a {reversal - start:+.2f}-point change in true reversal with a "
+          f"{sham - start:+.2f}-point change in sham.")
+    print(f"\n{100 * (~visited[:, 0]).mean():.2f}% of active learners never sampled the new site after true reversal. "
+          f"This limits the information they could gather about the new contingency. "
+          f"The exact replay assay measures preference after yoked exposure. The donor still decides which places its passive partner samples.")
+    print("""
 ## Archive verification
 """)
     print(f"The analysis checked all {BLOCKS:,} assignments, all {BLOCKS * 47:,} frozen assay summaries, "
           f"all {BLOCKS * 15:,} online checkpoint records, and {trace_rows:,} shared online audit events.")
     print("""
 - `assays.csv.gz` holds one row per root, checkpoint, branch, and arm. The pre-switch result is stored once and shared. Counts refer to 32 scenes. Net energy is a sum across those scenes. The `frozen-new` rows are final diagnostic snapshots.
-- `diagnostics.csv.gz` holds one row per root, branch, and checkpoint. The 16 `m*_c*_p_*`-style counters encode marker, donor command, pulse, and terminal bait type within the preceding interval. `first_new_probe` is cumulative in each phase and blank before the first visit.
+- `diagnostics.csv.gz` holds one row per root, branch, and checkpoint. Fields such as `m0_c1_p0_food` count the specified marker, donor command, pulse, and terminal bait type within the preceding interval. `first_new_probe` is cumulative in each phase and blank before the first visit.
 - `trace.csv.gz` holds one record per realized donor probe for the 32 lowest roots in each direction. Site, pulse, and terminal outcome were shared with both passive learners. The replay command is a separate field. Both physical sites' latent draws are audit fields only.
-""")
+""".rstrip())
 
 
 def main():
@@ -316,7 +342,7 @@ def main():
     trace_rows = verify_trace(directory / "trace.csv.gz", assignments, counts, first)
     values, switched, visited = summarize_blocks(assay, first)
     intervals = inference(values, assignments)
-    report(assay, first, assignments, switched, visited, intervals, trace_rows)
+    report(assay, first, switched, visited, intervals, trace_rows)
 
 
 if __name__ == "__main__":

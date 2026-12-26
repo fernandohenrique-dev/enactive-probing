@@ -25,6 +25,7 @@ enum Stage {
     ActiveProbing,
     ProbeHistory,
     ContingencyReversal,
+    SelfDirectedReversal,
 }
 
 #[derive(Clone, Copy)]
@@ -482,6 +483,86 @@ impl ReversalStudy {
     }
 }
 
+struct DiscoveryStudy {
+    choices: [[[u64; 3]; 8]; 2],
+    blocks: u64,
+}
+
+impl DiscoveryStudy {
+    fn run(blocks: impl IntoIterator<Item = probing::discovery::Block>) -> Self {
+        use probing::discovery::{self, CHECKPOINTS, Phase};
+        let mut choices = [[[0; 3]; 8]; 2];
+        let mut count = 0;
+        for block in blocks {
+            count += 1;
+            discovery::run_block(
+                block,
+                |row| {
+                    let checkpoint = CHECKPOINTS.iter().position(|&t| t == row.bout).unwrap();
+                    let scores = row.assays.map(|(_, assay)| u64::from(assay.new_choices));
+                    for (i, branch) in choices.iter_mut().enumerate() {
+                        if row.phase == Phase::Acquisition
+                            || i == usize::from(row.phase == Phase::Sham)
+                        {
+                            for (total, score) in branch[checkpoint].iter_mut().zip(scores) {
+                                *total += score;
+                            }
+                        }
+                    }
+                },
+                |_, _, _| {},
+            );
+        }
+        Self {
+            choices,
+            blocks: count,
+        }
+    }
+
+    fn rate(&self, branch: usize, checkpoint: usize, arm: usize) -> f64 {
+        100.0 * self.choices[branch][checkpoint][arm] as f64
+            / (self.blocks * probing::discovery::SCENES as u64) as f64
+    }
+
+    fn show(&self, ui: &mut egui::Ui) {
+        ui.heading(RichText::new("Stage 10 · Self-directed reversal").color(TEAL));
+        ui.label("32,768 seed blocks · true reversal and sham from one history per block");
+        ui.label("First probes at the new marker (%) in frozen assays.");
+        ui.add_space(10.0);
+        egui::ScrollArea::horizontal().show(ui, |ui| {
+            egui::Grid::new("self_directed_reversal")
+                .striped(true)
+                .spacing([16.0, 8.0])
+                .show(ui, |ui| {
+                    for label in [
+                        "Bouts",
+                        "Active reversal",
+                        "Active sham",
+                        "Replay reversal",
+                        "Replay sham",
+                        "Blind reversal",
+                        "Blind sham",
+                    ] {
+                        ui.strong(label);
+                    }
+                    ui.end_row();
+                    for (i, bout) in probing::discovery::CHECKPOINTS.into_iter().enumerate() {
+                        ui.label(bout.to_string());
+                        for arm in 0..3 {
+                            for branch in 0..2 {
+                                ui.monospace(number(self.rate(branch, i, arm)));
+                            }
+                        }
+                        ui.end_row();
+                    }
+                });
+        });
+        ui.small(
+            "See the Stage 10 report for within-learner switches, intervals, and control checks.",
+        );
+    }
+}
+
 enum Results {
     Pairwise(Study),
     Sweep(Box<Sweep>),
@@ -489,11 +570,15 @@ enum Results {
     Probing(ProbeStudy),
     ProbeHistory(HistoryStudy),
     ContingencyReversal(Box<ReversalStudy>),
+    SelfDirectedReversal(Box<DiscoveryStudy>),
 }
 
 impl Results {
     fn run(config: Config) -> Result<Self, &'static str> {
         match config.stage {
+            Stage::SelfDirectedReversal => Ok(Self::SelfDirectedReversal(Box::new(
+                DiscoveryStudy::run(probing::discovery::blocks()),
+            ))),
             Stage::ContingencyReversal => {
                 Ok(Self::ContingencyReversal(Box::new(ReversalStudy::run())))
             }
@@ -529,7 +614,9 @@ struct App {
 
 impl App {
     fn start(&mut self, ctx: &egui::Context) {
-        let seed = if self.config.stage == Stage::ContingencyReversal {
+        let seed = if self.config.stage == Stage::SelfDirectedReversal {
+            probing::discovery::FIRST_ROOT
+        } else if self.config.stage == Stage::ContingencyReversal {
             probing::reversal::FIRST_ASSAY_SEED
         } else if self.config.stage == Stage::ProbeHistory {
             probing::history::FIRST_TRANSFER_SEED
@@ -647,6 +734,11 @@ impl eframe::App for App {
                             Stage::ContingencyReversal,
                             "Stage 9 · Contingency reversal",
                         );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::SelfDirectedReversal,
+                            "Stage 10 · Self-directed reversal",
+                        );
                     });
                     if self.config.stage == Stage::IsolatedTiming {
                         ui.horizontal_wrapped(|ui| {
@@ -669,7 +761,9 @@ impl eframe::App for App {
                 ui.horizontal_wrapped(|ui| {
                     if matches!(
                         self.config.stage,
-                        Stage::ProbeHistory | Stage::ContingencyReversal
+                        Stage::ProbeHistory
+                            | Stage::ContingencyReversal
+                            | Stage::SelfDirectedReversal
                     ) {
                         ui.label("Approved seed ranges and timing");
                     } else {
@@ -697,7 +791,7 @@ impl eframe::App for App {
                     }
                     if self.pending.is_some() {
                         ui.spinner();
-                        ui.label("Running paired episodes…");
+                        ui.label("Running experiment…");
                     }
                 });
                 if let Some(error) = self.error {
@@ -709,6 +803,10 @@ impl eframe::App for App {
                 ui.separator();
                 let study = match results {
                     Results::Pairwise(study) => study,
+                    Results::SelfDirectedReversal(study) => {
+                        study.show(ui);
+                        return;
+                    }
                     Results::ContingencyReversal(study) => {
                         study.show(ui);
                         return;
@@ -898,6 +996,32 @@ mod tests {
         assert_eq!(number(study.rates[0][0][4]), "100.00");
         assert_eq!(number(study.rates[1][0][4]), "0.00");
         assert_eq!(number(study.rates[0][1][4]), "47.25");
+    }
+
+    #[test]
+    fn desktop_discovery_summary_shares_baseline_and_preserves_branch_and_arm() {
+        let block = probing::discovery::Block {
+            root: 59101,
+            old_marker: 0,
+            polarity: 1,
+        };
+        let study = DiscoveryStudy::run([block]);
+        assert_eq!(study.choices[0][0], study.choices[1][0]);
+        probing::discovery::run_block(
+            block,
+            |row| {
+                if row.bout == probing::discovery::FINAL_BOUT {
+                    let branch = usize::from(row.phase == probing::discovery::Phase::Sham);
+                    for (arm, (_, score)) in row.assays.iter().enumerate() {
+                        assert_eq!(
+                            study.rate(branch, 7, arm),
+                            f64::from(score.new_choices) * 100.0 / 32.0
+                        );
+                    }
+                }
+            },
+            |_, _, _| {},
+        );
     }
 
     #[test]
