@@ -1,6 +1,6 @@
 # Stage 11 · Can revisiting alternatives break persistence at the old marker?
 
-**Draft v0.1 · Written approval pending.** This document proposes the experiment. Implementation, instrument tests, simulation, collection and analysis require prior written approval.
+**Approved v1.0.** The project owner authorized implementation and collection. Record surprise alarms and deadline fallbacks separately. Each intervention redirects exactly 64 probes per continuation. An eligible alarm at offset 64 counts as surprise. Only an absent alarm counts as a deadline.
 
 ## Question and scope
 
@@ -30,7 +30,7 @@ Before every online pulse, record the ordinary Stage 10 greedy site and command 
 
 Each override replaces one ordinary probe. Each policy gets exactly 4,096 probes. The two interventions redirect 1.5625% of them. This budget holds the number of opportunities fixed while varying their timing. The deadline is an explicit part of the surprise policy. Report alarm and deadline counts separately. If all redirects occur at deadlines, the comparison describes periodic versus random timing.
 
-**Surprise signal.** For every selected site, after the pulse and before its outcome, compute the existing smoothed food probability for that marker, executed command and observed pulse, `p = (food_count + 1) / (food_count + trap_count + 2)`. At tick 8 record the squared prediction error `(food_indicator - p)^2` using the pre-update prediction. Keep the last 16 such errors for each marker across acquisition and continuation, including redirected probes. At the start of a bout, an alarm is eligible when the ordinary choice's marker has 16 records and their mean is at least 0.20. A window can redirect only once. This measures recent predictive surprise. A calibrated 7/8 versus 1/8 predictor has expected squared loss about 0.109, and a 50/50 predictor has loss 0.25. The threshold is a proposed design choice between these references.
+**Surprise signal.** For every selected site, after the pulse and before its outcome, compute the existing smoothed food probability for that marker, executed command and observed pulse, `p = (food_count + 1) / (food_count + trap_count + 2)`. At tick 8 record the squared prediction error `(food_indicator - p)^2` using the pre-update prediction. Keep the last 16 such errors for each marker across acquisition and continuation, including redirected probes. At the start of a bout, an alarm is eligible when the ordinary choice's marker has 16 records and their mean is at least 0.20. A window can redirect only once. This measures recent predictive surprise. A calibrated 7/8 versus 1/8 predictor has expected squared loss about 0.109, and a 50/50 predictor has loss 0.25. The threshold is an approved design choice between these references.
 
 Keep all learned counts. Update only from the executed action on the selected site. No forgetting, restart, exploration bonus in learned values or forced state change. Only the 16-error monitoring window ages out observations. Preserve the original stay rule. [M4](../07-active-probing/README.md) stays a historical reference with its existing policy and no Stage 11 arm.
 
@@ -56,7 +56,7 @@ Report four exhaustive categories per policy and branch, using the full denomina
 
 **Persistence** is baseline old preference followed by final old preference in true reversal, divided by all roots. Report separately the subset with zero new-site probes. To distinguish changed valuation of new from simple loss of confidence in old, repeat the final frozen choice with only new-site counts restored to their pre-boundary values. Report the paired change in new-site share. This diagnostic holds observed history fixed. It cannot reconstruct a different online trajectory.
 
-## Decision rules proposed for approval
+## Approved decision rules
 
 Use percentage points (pp) and unrounded two-sided 95% intervals. A superiority rule requires the lower bound to exceed its threshold. Equivalence requires the entire interval within the stated band.
 
@@ -74,7 +74,7 @@ If visits rise and frozen switching fails, report increased coverage alone. If a
 
 ## Sampling and expected precision
 
-Propose 32,768 fresh independent roots, 60000–92767 inclusive. Balance 16,384 A→B and 16,384 B→A, each split evenly by polarity. Shuffle the four equal cells with seed 112011. Every root contributes every policy and branch. The six active continuations per root and their passive observers are repeated measurements. Count each root once.
+Use 32,768 fresh independent roots, 60000–92767 inclusive. Balance 16,384 A→B and 16,384 B→A, each split evenly by polarity. Shuffle the four equal cells with seed 112011. Every root contributes every policy and branch. The six active continuations per root and their passive observers are repeated measurements. Count each root once.
 
 Use 10,000 paired bootstrap replicates with PCG64 seed 112012, resampling whole roots within each direction-by-polarity cell and weighting the four cells equally. Retain branches, policies, observers and checkpoints together. Use linear percentile interpolation and pointwise 95% intervals. Test the primary claim first and timing superiority second. Report all other contrasts as prespecified supporting analyses. Freeze the sample and thresholds before collection.
 

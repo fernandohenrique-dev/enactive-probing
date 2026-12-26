@@ -72,7 +72,7 @@ The native app, Embodied Mind, opens on Stage 9. Select **Stage 10 · Self-direc
 | 8 | [History-relative probe choice](experiments/08-probe-choice/README.md) · [Approved design](experiments/08-probe-choice/DESIGN.md) |
 | 9 | [Contingency reversal](experiments/09-contingency-reversal/README.md) · [Approved design](experiments/09-contingency-reversal/DESIGN.md) |
 | 10 | [Self-directed contingency reversal](experiments/10-self-directed-reversal/README.md) · [Approved design](experiments/10-self-directed-reversal/DESIGN.md) |
-| 11 | [Revisiting alternatives after reversal](experiments/11-revisiting-alternatives/DESIGN.md) · Draft awaiting written approval |
+| 11 | [Revisiting alternatives after reversal](experiments/11-revisiting-alternatives/DESIGN.md) · Approved design |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The stage directory holds the approved design, verification record, raw data, paired analysis, and interpretation. Record deviations and label exploratory analyses in that directory.
 
