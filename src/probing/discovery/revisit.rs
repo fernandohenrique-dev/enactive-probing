@@ -1,4 +1,5 @@
 //! Stage 11. The scheduler only sees the ordinary proposal and past prediction errors.
+pub mod pulse;
 use super::*;
 
 pub const FIRST: u64 = 60_000;
@@ -172,6 +173,13 @@ impl ResultRow {
     }
 }
 
+fn random_schedule(block: Block) -> [(usize, usize); BUDGET] {
+    let mut rng = SplitMix64(block.root ^ 0x67bf_1b27_a1ce_0362);
+    let schedule: [_; BUDGET] =
+        std::array::from_fn(|_| (1 + (rng.next() % 64) as usize, bit(&mut rng)));
+    schedule
+}
+
 pub fn run(
     block: Block,
     mut record: impl FnMut(ResultRow),
@@ -187,9 +195,7 @@ pub fn run(
         trace(Policy::Baseline, Phase::Acquisition, bout, event);
     }
     let pre = assays(&initial.learners, block, original, &scenes).map(|(_, score)| score);
-    let mut rng = SplitMix64(block.root ^ 0x67bf_1b27_a1ce_0362);
-    let schedule: [_; BUDGET] =
-        std::array::from_fn(|_| (1 + (rng.next() % 64) as usize, bit(&mut rng)));
+    let schedule = random_schedule(block);
     for policy in Policy::ALL {
         for phase in [Phase::Reversal, Phase::Sham] {
             let mut state = initial.clone();

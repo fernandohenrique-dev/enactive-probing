@@ -13,22 +13,23 @@ use embodied_mind_rust::{
 use embodied_mind_rust::probing;
 
 mod discovery_csv;
+mod pulse_csv;
 mod revisit_csv;
 
 const HELP: &str = "Embodied Mind — delayed-bait arena
 
 Usage: embodied-mind-rust [--stage N] [--timing CONDITION] [--dwell N] [--acquisition] [--seed N] [--seeds N] [--ticks N]
 
-  --stage N  Reactive (1, default), fixed dwell (2), shifted timing (4), isolated timing (5), all four conditions and timers (6), active probing (7), history-relative probe choice (8), contingency reversal (9), self-directed reversal (10), or revisiting alternatives (11).
-  --acquisition  Write the Stage 8 or 9 acquisition audit, or the Stage 10 or 11 online audit.
-  --diagnostics  Write Stage 10 per-block probe counts and first-visit summaries.
-  --trace-seed N  With Stage 10 or 11 and --acquisition, trace one approved root instead of the audit sample.
+  --stage N  Reactive (1, default), fixed dwell (2), shifted timing (4), isolated timing (5), all four conditions and timers (6), active probing (7), history-relative probe choice (8), contingency reversal (9), self-directed reversal (10), revisiting alternatives (11), or matched command and pulse (12).
+  --acquisition  Write the Stage 8 or 9 acquisition audit, or the Stage 10–12 online audit.
+  --diagnostics  Write Stage 10 per-block probe counts and first-visit summaries or Stage 12 matched audit.
+  --trace-seed N  With an audit export in Stages 10–12, trace one approved root instead of the audit sample.
   --timing   Stage 5 condition: nutrient-delay or earlier-trap-damage.
   --dwell N  Override the dwell limit in Stages 2, 4, and 5. Use 1 to 10,000 contact ticks.
   --seed N   First seed, a non-negative integer (default: 5000 in Stage 7, 3000 in Stage 6, 1001 otherwise).
   --seeds N  Number of consecutive seeds, from 1 to 1,000 (default: 512 in Stages 6 and 7, 1 otherwise).
   --ticks N  Ticks per episode, from 1 to 10,000 (default: 120).
-             Stages 8 through 11 use fixed, approved seed ranges and timing.
+             Stages 8 through 12 use fixed, approved seed ranges and timing.
   --help     Show this help.
 
 Writes paired CSV results. Stage 6 writes one row per seed, condition, and dwell limit.
@@ -53,6 +54,7 @@ struct Options {
     probe_history: bool,
     reversal: bool,
     revisit: bool,
+    pulse: Option<pulse_csv::Mode>,
     trace_root: Option<u64>,
     discovery: Option<discovery_csv::Output>,
     acquisition: bool,
@@ -71,6 +73,7 @@ fn parse_options() -> Result<Option<Options>, String> {
         probe_history: false,
         reversal: false,
         revisit: false,
+        pulse: None,
         trace_root: None,
         discovery: None,
         acquisition: false,
@@ -120,7 +123,7 @@ fn parse_options() -> Result<Option<Options>, String> {
             .and_then(|arg| arg.parse::<u64>().ok())
             .ok_or_else(|| format!("{flag} requires a non-negative integer"))?;
         match flag.as_str() {
-            "--stage" if matches!(value, 1 | 2 | 4..=11) => stage = value,
+            "--stage" if matches!(value, 1 | 2 | 4..=12) => stage = value,
             "--trace-seed" => trace_seed = Some(value),
             "--dwell" if (1..=MAX_TICKS as u64).contains(&value) => {
                 options.dwell_override = NonZeroUsize::new(value as usize);
@@ -145,25 +148,38 @@ fn parse_options() -> Result<Option<Options>, String> {
     options.probing = stage == 7;
     options.probe_history = stage == 8;
     options.reversal = stage == 9;
-    if options.acquisition && !matches!(stage, 8..=11) {
-        return Err("--acquisition requires --stage 8 through 11".into());
+    if options.acquisition && !matches!(stage, 8..=12) {
+        return Err("--acquisition requires --stage 8 through 12".into());
     }
-    if diagnostics && (stage != 10 || options.acquisition) {
-        return Err("--diagnostics requires Stage 10 and its own export".into());
+    if diagnostics && (!matches!(stage, 10 | 12) || options.acquisition) {
+        return Err("--diagnostics requires Stage 10 or 12 and its own export".into());
     }
     if let Some(root) = trace_seed {
-        let first = if stage == 11 {
+        let first = if stage == 12 {
+            probing::discovery::revisit::pulse::FIRST
+        } else if stage == 11 {
             probing::discovery::revisit::FIRST
         } else {
             probing::discovery::FIRST_ROOT
         };
         let end = first + probing::discovery::BLOCKS as u64;
-        if !matches!(stage, 10 | 11) || !options.acquisition || !(first..end).contains(&root) {
+        if !(matches!(stage, 10..=12) && options.acquisition || stage == 12 && diagnostics)
+            || !(first..end).contains(&root)
+        {
             return Err(format!(
-                "--trace-seed requires Stage {stage} with --acquisition and a root from {first} through {}",
+                "--trace-seed requires an audit export and a root from {first} through {}",
                 end - 1
             ));
         }
+    }
+    if stage == 12 {
+        options.pulse = Some(if diagnostics {
+            pulse_csv::Mode::Matched
+        } else if options.acquisition {
+            pulse_csv::Mode::Online
+        } else {
+            pulse_csv::Mode::Summary
+        });
     }
     options.revisit = stage == 11;
     options.trace_root = trace_seed;
@@ -174,7 +190,7 @@ fn parse_options() -> Result<Option<Options>, String> {
             _ => discovery_csv::Output::Assays,
         });
     }
-    if matches!(stage, 8..=11) && (seed.is_some() || seeds.is_some() || ticks_supplied) {
+    if matches!(stage, 8..=12) && (seed.is_some() || seeds.is_some() || ticks_supplied) {
         return Err(format!(
             "Stage {stage} uses the approved seed ranges and fixed timing"
         ));
@@ -435,6 +451,9 @@ fn write_reversal(out: &mut impl Write, acquisition: bool) -> io::Result<()> {
 }
 
 fn write_pairs(out: &mut impl Write, options: Options) -> io::Result<()> {
+    if let Some(mode) = options.pulse {
+        return pulse_csv::write(out, mode, options.trace_root);
+    }
     if options.revisit {
         return revisit_csv::write(out, options.acquisition, options.trace_root);
     }
