@@ -1,10 +1,10 @@
 # Stage 14 · Can the learner tell when exploration is worth its cost?
 
-**Draft v0.1 · Awaiting written approval.** Design only. No implementation, fixtures, training, collection or analysis before written approval is recorded here. All new numerical choices below are proposals. No Stage 14 results exist.
+**Approved v1.0 · Written authorization recorded before implementation.** The research lead approved the complete Stage 14 design and authorized implementation and execution, including learning across practice episodes followed by frozen timing on unseen lives, a finite reserve with zero to 64 optional redirects, and paired F/X/M interventions. Keep every assigned root in the primary denominator, including all collapses. The only conditional accuracy descriptions are explicitly labelled below.
 
-## Decision requested
+## Approved question
 
-Approve a test of **learned timing under a finite reserve**. Let the agent decide before each pulse whether to follow its ordinary proposal or spend one of at most 64 opportunities revisiting the other marker. It can spend none. Test whether that choice extends life on fresh histories, whether sensing its own reserve contributes, and whether the learner selects moments when trying the alternative actually has better future consequences.
+Test **learned timing under a finite reserve**. Let the agent decide before each pulse whether to follow its ordinary proposal or spend one of at most 64 opportunities revisiting the other marker. It can spend none. Test whether that choice extends life on fresh histories, whether sensing its own reserve contributes, and whether the learner selects moments when trying the alternative actually has better future consequences.
 
 The exploratory action, survival objective, sensory inputs and learning algorithm are supplied. The mapping from experience to timing is learned. Learning what action to invent, discovering a survival objective and biological autonomy remain open.
 
@@ -135,4 +135,8 @@ Freeze at acquisition and continuation bouts 64, 256, 1,024 and 4,096 using Stag
 
 ## Approval boundary
 
-The proposed decision is whether to authorize learning **across practice episodes**, followed by evaluation on unseen lives with the timing policy frozen. The evidence table continues to learn within each life. This distinction, the finite reserve, surcharge, 64-token ceiling, controls and survival margins require written approval before implementation. A future study of learning the timing rule entirely within a single life would address a different question.
+The timing policy learns across practice episodes and freezes on unseen lives. The evidence table continues learning within each life. Learning the timing rule entirely within a single life remains a separate question.
+
+## Execution conventions fixed before training
+
+Use Stage 13 world and assay draws, random offsets and balanced site order. Key additional SplitMix64 streams by root XOR 0x1401000000000000 (boundary), 0x1402000000000000 (two site command bits per bout) and 0x1403000000000000 (paired training decisions). Encode context as four times sham plus twice high reserve plus high price. Assign training cell as eight times (twice old marker plus polarity) plus context. A revisit is a completed probe at new at or after the boundary. Record ordinary physical marker changes between successive completed probes when the current choice is ordinary. Treat death after a revisit separately from death before one. Use a common per-site fair command on all redirects, including R and S. S spends one scheduled slot even when both components match. Charge the surcharge only for changing marker. The diagnostic starts on bout 33 and uses the original world clock through bout 288.
