@@ -1,6 +1,8 @@
 # Stage 10 · Self-directed discovery of a contingency reversal
 
-**Status** · Draft v0.1 for approval. Implementation and collection begin after approval.
+**Status** · Approved v1.0. The project owner authorized implementation under the protocol and decision rules below.
+
+The approval fixes 512 self-directed acquisition bouts and 4,096 bouts in each continuation. True reversal and sham start from a single retained history. First-probe choice is frozen and recorded before the pulse, and the old marker keeps its physical identity. A counted switch requires an old-marker preference before the boundary, a self-chosen visit to the new marker after the boundary, and a new-marker preference at the final assay. Blocks remain in the denominator regardless of visit or switch. Report never visiting, visiting without switching, and switching separately. Report switches reproduced by either passive control alongside the active results. M4 remains historical and stay-or-leave accuracy is secondary.
 
 ## Research question
 
@@ -27,7 +29,7 @@ Stage 9 found a switch in both directions after guided exposure. Its replay reve
 
 Score first-probe share at the fixed **new marker** in every arm and branch. The primary endpoint is the final frozen assay. Within a seed block, compute each arm's final new-marker share in true reversal minus its final share in sham, using percentages. This is also the true-minus-sham difference in pre-to-final changes because the branches share the same pre-switch state and assay. The **primary contrast** is the active reversal effect minus the yoked replay reversal effect. Give each direction equal weight.
 
-| Question | Proposed decision rule |
+| Question | Approved decision rule |
 | --- | --- |
 | Did the active learner discover a new probe target? | The 95% intervals for pre-switch preference for the old site, final true-reversal preference for the new site, and final sham preference for the old site must lie above 50%. The active reversal effect must also have its lower bound above zero. |
 | Is the change present within the same learners? | A branch counts as a switch if the learner preferred the old marker in its pre-switch assay, chose the new marker at least once through its own post-boundary probes, and preferred the new marker in its final frozen assay. Preference means strictly more than half the scenes. The paired true-minus-sham excess in this switch rate must have its 95% lower bound above zero. Every seed counts in the denominator. |
