@@ -56,7 +56,7 @@ The native app, Embodied Mind, opens on Stage 8 and shows the active and yoked r
 | 6 | [Four timing conditions on new seeds](experiments/06-new-seeds/README.md) |
 | 7 | [Active probing with yoked replay](experiments/07-active-probing/README.md) |
 | 8 | [History-relative probe choice](experiments/08-probe-choice/README.md) · [Approved design](experiments/08-probe-choice/DESIGN.md) |
-| 9 | [Contingency-reversal design draft, awaiting approval](experiments/09-contingency-reversal/DESIGN.md) |
+| 9 | [Approved contingency-reversal design](experiments/09-contingency-reversal/DESIGN.md) |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The stage directory holds the approved design, verification record, raw data, paired analysis, and interpretation. Record deviations and label exploratory analyses in that directory.
 
