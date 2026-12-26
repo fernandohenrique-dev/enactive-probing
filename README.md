@@ -1,12 +1,89 @@
 # Enactive Probing
 
-Enactive Probing is a Rust research project inspired by the enactive approach of Francisco Varela, Evan Thompson, and Eleanor Rosch. It studies how agents regulate contact with uncertain bait, then asks whether their own exploratory actions help them learn what to do before feedback arrives.
+**Can an agent learn where to look and still miss what the signal means?** In our latest experiment, a passive observer chose the informative site **99.92%** of the time. When tested at that site with both probe commands equally represented, it made the right stay-or-leave decision only **50.00%** of the time. The active learner reached **77.98%** on the same test. [Stage 12 results](experiments/12-command-and-pulse/README.md)
 
-In Stage 7, active learning reached **87.45%** balanced pre-outcome stay-or-leave accuracy at new positions, compared with **51.52%** for yoked replay. Both learners usually chose the informative site. The stronger result concerns how the agent used the response to its probe. [Stage 7 methods and results](experiments/07-active-probing/README.md)
+Enactive Probing is an independent research project built in deterministic Rust. It takes inspiration from *The Embodied Mind* by Francisco Varela, Evan Thompson and Eleanor Rosch. The experiments use a small tabular learner to study how an agent's actions shape the evidence it encounters and how it adapts when a previously useful rule changes.
 
-## Run the reference experiments
+**Progress** · [12 completed stages](#research-record) · [Stage 13 proposal](experiments/13-command-coverage/DESIGN.md) · [Run it locally](#run-it-locally)
 
-The engine and CLI use the Rust standard library. The desktop app uses egui through eframe.
+## The task
+
+An agent encounters two sites, A and B. It chooses one site and issues one of two probe commands. A binary pulse arrives. The agent must decide whether to stay for food or leave to avoid a trap **before the outcome arrives**.
+
+At one site, interpreting the pulse depends on the command. For example, under one mapping, a pulse of 1 after a left probe suggests food. The same pulse after a right probe suggests a trap. Noise flips the pulse one time in eight on average. At the other site, a hidden random command replaces the agent's command in the response rule.
+
+After the initial learning period, we can change which site responds to the agent's command. We compare two continuations from the same learned state. In **reversal**, control moves to the other site. In **sham**, control stays where it was. We freeze learning and test on new layouts so the test itself cannot teach the answer.
+
+## What changed across experiments
+
+- **Stage 10 · A learned preference can block discovery.** After reversal, 88.82% of learners never probed the alternative in 4,096 opportunities. [Results](experiments/10-self-directed-reversal/README.md)
+- **Stage 11 · A small exploration budget broke that pattern.** Redirecting 64 of 4,096 probes raised the retained switch rate from 0.74% to 89.25% with surprise timing and 89.26% with random timing. Both schedules reached equivalent final performance within the prespecified margin. Passive observers reproduced almost all switches. [Results and limitations](experiments/11-revisiting-alternatives/NOTES.md)
+- **Stage 12 · We tested what the learner did with the pulse.** We gave every learner the same site, command and pulse, then compared decisions across five versions of the learning history. [Protocol](experiments/12-command-and-pulse/DESIGN.md)
+
+## Stage 12 results
+
+Each row uses the same donor's observations. The first test lets the learner choose where to probe. The second tests both commands equally at the newly informative site after reversal. Balanced accuracy gives equal weight to staying with food and leaving a trap.
+
+| Learning history | Chose informative site | Matched decision accuracy |
+| --- | ---: | ---: |
+| Active learner with its executed commands | 99.99% | **77.98%** |
+| Observer with command labels shuffled within site and phase | 98.79% | 58.09% |
+| Replay with independent command labels | 99.92% | 50.00% |
+| Observer with command labels removed | 99.99% | 50.00% |
+| Passive copy given the executed commands | 99.99% | **77.98%** |
+
+Across **32,768 independent seeds**, correct historical pairing improved accuracy over shuffled labels by **19.89 percentage points** (paired 95% bootstrap interval 19.71 to 20.06). The passive copy reproduced every active count and decision. For this learner, a complete labelled record was sufficient to reconstruct the behavior. Whether an observer could independently generate that useful history remains open. [Full tables and controls](experiments/12-command-and-pulse/README.md)
+
+**One prespecified check failed.** In sham, the advantage over shuffled labels was **4.29 points** (95% interval 4.19 to 4.38), below the +5 target. At the original informative site, 18,057 learners had used only one command. That left few distinct labels for the shuffle to exchange. [Interpretation and audit](experiments/12-command-and-pulse/NOTES.md)
+
+## Stage 13 proposal · Can better practice close the gap?
+
+After reversal, learners reached **87.44%** accuracy with their more frequently practiced command and **68.51%** with the less practiced one. The next design keeps the budget at 64 scheduled probes and compares three ways to spend it.
+
+1. Revisit the other site and choose a random command.
+2. Divide scheduled probes equally between sites and choose a random command.
+3. Use the same site schedule as in 2 and choose the less practiced command at each site.
+
+The comparison between 2 and 3 isolates what command targeting adds. The design requires improvement in the active learner's own accuracy before calling the sham limitation resolved. A larger gap caused solely by a weaker shuffled observer would fail that test. **Stage 13 awaits written approval.** [Review the draft](experiments/13-command-coverage/DESIGN.md)
+
+### A question for the ARC-AGI community
+
+These experiments measure adaptation in a two-site environment. Their percentages refer to decisions in this task. The connection to ARC-AGI is a research question about generalization from limited experience.
+
+**What transfer test would distinguish an agent that learned a reusable action–response rule from one that memorized the command–pulse combinations it encountered?** The current learner stores counts for each combination, making it a concrete baseline for that discussion.
+
+## Run it locally
+
+With a Rust toolchain supporting the 2024 edition, run these commands from the repository root. The engine and CLI use the Rust standard library. The optional desktop interface uses egui through eframe.
+
+### Inspect one seed
+
+```sh
+cargo run --locked --release -- --stage 12 --diagnostics --trace-seed 100000 | head -n 5
+```
+
+Compare `command`, `pulse`, `stay_active` and `stay_blind`. A stay value of 1 means the learner stayed. Use `--acquisition` in place of `--diagnostics` to inspect the online history that produced those decisions.
+
+### Explore in the desktop app
+
+```sh
+cargo run --locked --release --features desktop --bin embodied-mind-ui
+```
+
+The app opens on Stage 9. Select **Stage 12 · Command and pulse** and **Run experiment** to recompute the table. Stage 11 displays alarm, deadline and random probe counts. Stage 10 shows the reversal and sham trajectories.
+
+### Recreate the latest report
+
+With Python 3 and NumPy installed, verify the archived records and regenerate the Stage 12 tables.
+
+```sh
+python3 experiments/12-command-and-pulse/analyze.py
+```
+
+For a fresh simulation, follow the [Stage 12 reproduction instructions](experiments/12-command-and-pulse/NOTES.md#reproduction). The [Stage 11 notes](experiments/11-revisiting-alternatives/NOTES.md#reproduction) also include full export commands.
+
+<details>
+<summary>CLI commands and tests for Stages 1–10</summary>
 
 ```sh
 cargo run --locked --release -- --stage 6 > pairs.csv
@@ -33,9 +110,6 @@ python3 experiments/10-self-directed-reversal/analyze.py target/stage10
 
 Add `--trace-seed N` to the Stage 10 acquisition export to audit one root in the approved range 20000–52767.
 
-<details>
-<summary>CLI commands for the earlier stages</summary>
-
 ```sh
 cargo run --locked --release -- --stage 1 --seed 2000 --seeds 512 --ticks 120
 cargo run --locked --release -- --stage 2 --seed 2000 --seeds 512 --ticks 120
@@ -48,14 +122,6 @@ cargo run --locked --release -- --stage 5 --timing earlier-trap-damage --dwell 9
 Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep. The Stage 4 and 5 commands accept the same dwell limits.
 
 </details>
-
-## Desktop interface
-
-```sh
-cargo run --locked --release --features desktop --bin embodied-mind-ui
-```
-
-The native app, Embodied Mind, opens on Stage 9. Select **Stage 12 · Command and pulse** and **Run experiment** to compare free site selection and matched decision accuracy for the five histories. Select **Stage 11 · Revisiting alternatives** and **Run experiment** for retained switch rates and separate alarm, deadline and random counts. Select **Stage 10 · Self-directed reversal** and **Run experiment** to compare the frozen active, replay, and action-blind results for reversal and sham. Stage 7 shows the historical M4 reference. Earlier stages are available from the stage selector.
 
 ## Research record
 
@@ -76,7 +142,7 @@ The native app, Embodied Mind, opens on Stage 9. Select **Stage 12 · Command an
 | 12 | [Using the probe command to interpret the pulse](experiments/12-command-and-pulse/README.md) · [Approved design](experiments/12-command-and-pulse/DESIGN.md) · [Interpretation and reproduction](experiments/12-command-and-pulse/NOTES.md) |
 | 13 | [Balancing command experience under a fixed probe budget](experiments/13-command-coverage/DESIGN.md) · Draft awaiting written approval |
 
-Each new stage starts with a design for review. Implementation and data collection begin after approval. The stage directory holds the approved design, verification record, raw data, paired analysis, and interpretation. Record deviations and label exploratory analyses in that directory.
+Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.
 
 ## Code and data
 
@@ -86,6 +152,7 @@ Each new stage starts with a design for review. Implementation and data collecti
 | [`src/policy.rs`](src/policy.rs) | Reactive movement, timed departure, and M4 damage accumulation |
 | [`src/lib.rs`](src/lib.rs) | Delayed-bait simulation and episode metrics |
 | [`src/probing.rs`](src/probing.rs) | Stage 7 acquisition, yoked replay, and frozen transfer |
+| [`src/probing/discovery/revisit/pulse.rs`](src/probing/discovery/revisit/pulse.rs) | Stage 12 matched probes, command shuffling and passive-copy checks |
 | [`src/main.rs`](src/main.rs) | Experiment CLI and CSV output |
 | [`src/bin/desktop.rs`](src/bin/desktop.rs) | egui desktop runner |
 | [`experiments/`](experiments/) | Study methods, archived runs, and analysis |
