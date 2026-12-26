@@ -1,0 +1,74 @@
+# Enactive Probing
+
+Embodied Mind is a Rust research project inspired by the enactive approach of Francisco Varela, Evan Thompson, and Eleanor Rosch. It studies how agents regulate contact with uncertain bait, then asks whether their own exploratory actions help them learn what to do before feedback arrives.
+
+In Stage 7, active learning reached **87.45%** balanced pre-outcome stay-or-leave accuracy at new positions, compared with **51.52%** for yoked replay. Both learners usually chose the informative site. The stronger result concerns how the agent used the response to its probe. [Stage 7 methods and results](experiments/07-active-probing/README.md)
+
+## Run the reference experiments
+
+The engine and CLI use the Rust standard library. The desktop app uses egui through eframe.
+
+```sh
+cargo run --locked --release -- --stage 6 > pairs.csv
+cargo run --locked --release -- --stage 7 > trials.csv
+cargo run --locked -- --help
+cargo test --locked --features desktop
+```
+
+Stage 6 writes one row per seed, timing condition, and dwell limit, using seeds 3000–3511 by default. Stage 7 writes one row per transfer bout and arm, using acquisition seeds 4000–4511 and transfer seeds 5000–5511 by default. The CSVs under `experiments/` are the recorded runs. The commands above write fresh copies to the project root.
+
+<details>
+<summary>CLI commands for the earlier stages</summary>
+
+```sh
+cargo run --locked --release -- --stage 1 --seed 2000 --seeds 512 --ticks 120
+cargo run --locked --release -- --stage 2 --seed 2000 --seeds 512 --ticks 120
+cargo run --locked --release -- --stage 2 --dwell 9 --seed 2000 --seeds 512 --ticks 120
+cargo run --locked --release -- --stage 4 --dwell 9 --seed 2000 --seeds 512 --ticks 120
+cargo run --locked --release -- --stage 5 --timing nutrient-delay --dwell 9 --seed 2000 --seeds 512 --ticks 120
+cargo run --locked --release -- --stage 5 --timing earlier-trap-damage --dwell 9 --seed 2000 --seeds 512 --ticks 120
+```
+
+Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep. The Stage 4 and 5 commands accept the same dwell limits.
+
+</details>
+
+## Desktop interface
+
+```sh
+cargo run --locked --release --features desktop --bin embodied-mind-ui
+```
+
+The native app opens on Stage 7 and shows the active, yoked replay, and M4 results. Earlier stages are available from the stage selector. The app recomputes the selected run from the displayed settings.
+
+## Research record
+
+| Stage | Experiment |
+| --- | --- |
+| Pilot | [Eight-seed smoke test](pilot-pairs.csv) |
+| 1 | [Delayed bait and the Reactive baseline](experiments/01-delayed-bait/README.md) |
+| 2 | [Six-tick dwell control](experiments/02-fixed-dwell/README.md) |
+| 3 | [Fixed-dwell sweep](experiments/03-dwell-sweep/README.md) |
+| 4 | [Joint timing shift](experiments/04-shifted-timing/README.md) |
+| 5 | [Isolated timing shifts](experiments/05-isolated-timing/README.md) |
+| 6 | [Four timing conditions on new seeds](experiments/06-new-seeds/README.md) |
+| 7 | [Active probing with yoked replay](experiments/07-active-probing/README.md) |
+| 8 | [Probe-choice design draft, awaiting approval](experiments/08-probe-choice/DESIGN.md) |
+
+Each new stage starts with a design for review. Implementation and data collection begin after approval. The stage directory holds the approved design, verification record, raw data, paired analysis, and interpretation. Record deviations and label exploratory analyses in that directory.
+
+## Code and data
+
+| Path | Responsibility |
+| --- | --- |
+| [`src/arena.rs`](src/arena.rs) | Seeded bait layouts, timing conditions, and shared tick-by-cell noise |
+| [`src/policy.rs`](src/policy.rs) | Reactive movement, timed departure, and M4 damage accumulation |
+| [`src/lib.rs`](src/lib.rs) | Delayed-bait simulation and episode metrics |
+| [`src/probing.rs`](src/probing.rs) | Stage 7 acquisition, yoked replay, and frozen transfer |
+| [`src/main.rs`](src/main.rs) | Experiment CLI and CSV output |
+| [`src/bin/desktop.rs`](src/bin/desktop.rs) | egui desktop runner |
+| [`experiments/`](experiments/) | Study methods, archived runs, and analysis |
+
+In the delayed-bait arena, controllers share one exogenous noise field within each seed. M4 disengages at 12 units of accumulated evidence and avoids the cell for 20 ticks. The fixed-dwell controls share the avoidance window. Episode fields include `ticks_alive`, which counts ticks started alive including the fatal tick, and `early_nutrient_departures`, which counts exits before the first payout. Encounters that end before a payout because of collapse or the horizon are recorded as censored.
+
+The project is distributed under the [MIT License](LICENSE).
