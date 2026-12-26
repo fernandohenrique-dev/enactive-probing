@@ -26,6 +26,7 @@ enum Stage {
     ProbeHistory,
     ContingencyReversal,
     SelfDirectedReversal,
+    Revisit,
 }
 
 #[derive(Clone, Copy)]
@@ -563,7 +564,80 @@ impl DiscoveryStudy {
     }
 }
 
+#[derive(Default)]
+struct RevisitStudy {
+    // Per policy and branch: retained switches, alarms, deadlines, random redirects.
+    totals: [[[usize; 4]; 2]; 3],
+}
+
+impl RevisitStudy {
+    fn run() -> Self {
+        use probing::discovery::{
+            Phase,
+            revisit::{self, Trigger},
+        };
+        let mut study = Self::default();
+        for block in revisit::blocks() {
+            revisit::run(
+                block,
+                |row| {
+                    let branch = usize::from(row.phase == Phase::Sham);
+                    let counts = &mut study.totals[row.policy as usize][branch];
+                    counts[0] += usize::from(row.switched(0));
+                    for event in row.redirects {
+                        let column = match event.reason {
+                            Trigger::Alarm => 1,
+                            Trigger::Deadline => 2,
+                            Trigger::Random => 3,
+                            Trigger::Ordinary => unreachable!(),
+                        };
+                        counts[column] += 1;
+                    }
+                },
+                |_, _, _, _| {},
+            );
+        }
+        study
+    }
+
+    fn show(&self, ui: &mut egui::Ui) {
+        ui.heading(RichText::new("Stage 11 · Revisiting alternatives").color(TEAL));
+        ui.label("32,768 roots · 4,096 bouts per continuation · 64 redirects per intervention");
+        ui.label("Switches require old preference before, a new-site visit and new preference with exploration off.");
+        ui.add_space(10.0);
+        egui::Grid::new("revisits")
+            .striped(true)
+            .spacing([16.0, 8.0])
+            .show(ui, |ui| {
+                for label in [
+                    "Policy", "Branch", "Switch %", "Alarm", "Deadline", "Random",
+                ] {
+                    ui.strong(label);
+                }
+                ui.end_row();
+                for (policy, branches) in ["Baseline", "Surprise", "Random"]
+                    .into_iter()
+                    .zip(self.totals)
+                {
+                    for (branch, counts) in ["Reversal", "Sham"].into_iter().zip(branches) {
+                        ui.label(policy);
+                        ui.label(branch);
+                        ui.monospace(number(
+                            100.0 * counts[0] as f64 / probing::discovery::BLOCKS as f64,
+                        ));
+                        for value in &counts[1..] {
+                            ui.monospace(value.to_string());
+                        }
+                        ui.end_row();
+                    }
+                }
+            });
+        ui.small("Trigger columns count redirected probes across all roots. Paired intervals and passive checks are in the Stage 11 report.");
+    }
+}
+
 enum Results {
+    Revisit(Box<RevisitStudy>),
     Pairwise(Study),
     Sweep(Box<Sweep>),
     Validation(Vec<Sweep>),
@@ -576,6 +650,7 @@ enum Results {
 impl Results {
     fn run(config: Config) -> Result<Self, &'static str> {
         match config.stage {
+            Stage::Revisit => Ok(Self::Revisit(Box::new(RevisitStudy::run()))),
             Stage::SelfDirectedReversal => Ok(Self::SelfDirectedReversal(Box::new(
                 DiscoveryStudy::run(probing::discovery::blocks()),
             ))),
@@ -614,7 +689,9 @@ struct App {
 
 impl App {
     fn start(&mut self, ctx: &egui::Context) {
-        let seed = if self.config.stage == Stage::SelfDirectedReversal {
+        let seed = if self.config.stage == Stage::Revisit {
+            probing::discovery::revisit::FIRST
+        } else if self.config.stage == Stage::SelfDirectedReversal {
             probing::discovery::FIRST_ROOT
         } else if self.config.stage == Stage::ContingencyReversal {
             probing::reversal::FIRST_ASSAY_SEED
@@ -739,6 +816,11 @@ impl eframe::App for App {
                             Stage::SelfDirectedReversal,
                             "Stage 10 · Self-directed reversal",
                         );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::Revisit,
+                            "Stage 11 · Revisiting alternatives",
+                        );
                     });
                     if self.config.stage == Stage::IsolatedTiming {
                         ui.horizontal_wrapped(|ui| {
@@ -764,6 +846,7 @@ impl eframe::App for App {
                         Stage::ProbeHistory
                             | Stage::ContingencyReversal
                             | Stage::SelfDirectedReversal
+                            | Stage::Revisit
                     ) {
                         ui.label("Approved seed ranges and timing");
                     } else {
@@ -803,6 +886,10 @@ impl eframe::App for App {
                 ui.separator();
                 let study = match results {
                     Results::Pairwise(study) => study,
+                    Results::Revisit(study) => {
+                        study.show(ui);
+                        return;
+                    }
                     Results::SelfDirectedReversal(study) => {
                         study.show(ui);
                         return;
@@ -996,6 +1083,17 @@ mod tests {
         assert_eq!(number(study.rates[0][0][4]), "100.00");
         assert_eq!(number(study.rates[1][0][4]), "0.00");
         assert_eq!(number(study.rates[0][1][4]), "47.25");
+    }
+
+    #[test]
+    #[ignore = "recomputes all 32,768 Stage 11 blocks"]
+    fn desktop_revisit_totals_match_archive() {
+        let study = RevisitStudy::run();
+        assert_eq!(study.totals[0][0], [242, 0, 0, 0]);
+        assert_eq!(study.totals[1][0], [29246, 1484465, 612687, 0]);
+        assert_eq!(study.totals[1][1], [6, 1459357, 637795, 0]);
+        assert_eq!(study.totals[2][0], [29248, 0, 0, 2097152]);
+        assert_eq!(study.totals[2][1], [1, 0, 0, 2097152]);
     }
 
     #[test]

@@ -55,7 +55,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 cargo run --locked --release --features desktop --bin embodied-mind-ui
 ```
 
-The native app, Embodied Mind, opens on Stage 9. Select **Stage 10 · Self-directed reversal** and **Run experiment** to compare the frozen active, replay, and action-blind results for reversal and sham. Stage 7 shows the historical M4 reference. Earlier stages are available from the stage selector.
+The native app, Embodied Mind, opens on Stage 9. Select **Stage 11 · Revisiting alternatives** and **Run experiment** for retained switch rates and separate alarm, deadline and random counts. Select **Stage 10 · Self-directed reversal** and **Run experiment** to compare the frozen active, replay, and action-blind results for reversal and sham. Stage 7 shows the historical M4 reference. Earlier stages are available from the stage selector.
 
 ## Research record
 
@@ -72,7 +72,7 @@ The native app, Embodied Mind, opens on Stage 9. Select **Stage 10 · Self-direc
 | 8 | [History-relative probe choice](experiments/08-probe-choice/README.md) · [Approved design](experiments/08-probe-choice/DESIGN.md) |
 | 9 | [Contingency reversal](experiments/09-contingency-reversal/README.md) · [Approved design](experiments/09-contingency-reversal/DESIGN.md) |
 | 10 | [Self-directed contingency reversal](experiments/10-self-directed-reversal/README.md) · [Approved design](experiments/10-self-directed-reversal/DESIGN.md) |
-| 11 | [Revisiting alternatives after reversal](experiments/11-revisiting-alternatives/DESIGN.md) · Approved design |
+| 11 | [Revisiting alternatives after reversal](experiments/11-revisiting-alternatives/README.md) · [Approved design](experiments/11-revisiting-alternatives/DESIGN.md) · [Interpretation and reproduction](experiments/11-revisiting-alternatives/NOTES.md) |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The stage directory holds the approved design, verification record, raw data, paired analysis, and interpretation. Record deviations and label exploratory analyses in that directory.
 
