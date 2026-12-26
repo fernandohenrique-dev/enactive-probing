@@ -53,7 +53,7 @@ The native app, Embodied Mind, opens on Stage 7 and shows the active, yoked repl
 | 5 | [Isolated timing shifts](experiments/05-isolated-timing/README.md) |
 | 6 | [Four timing conditions on new seeds](experiments/06-new-seeds/README.md) |
 | 7 | [Active probing with yoked replay](experiments/07-active-probing/README.md) |
-| 8 | [Probe-choice design draft, awaiting approval](experiments/08-probe-choice/DESIGN.md) |
+| 8 | [Approved probe-choice design](experiments/08-probe-choice/DESIGN.md) |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The stage directory holds the approved design, verification record, raw data, paired analysis, and interpretation. Record deviations and label exploratory analyses in that directory.
 
