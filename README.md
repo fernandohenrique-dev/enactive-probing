@@ -10,6 +10,8 @@ The engine and CLI use the Rust standard library. The desktop app uses egui thro
 
 ```sh
 cargo run --locked --release -- --stage 6 > pairs.csv
+cargo run --locked --release -- --stage 9 | gzip -n > assessments.csv.gz
+cargo run --locked --release -- --stage 9 --acquisition | gzip -n > acquisition.csv.gz
 cargo run --locked --release -- --stage 8 > trials.csv
 cargo run --locked --release -- --stage 8 --acquisition > acquisition.csv
 cargo run --locked --release -- --stage 7 > stage7-trials.csv
@@ -17,7 +19,7 @@ cargo run --locked -- --help
 cargo test --locked --features desktop
 ```
 
-Stage 6 writes one row per seed, timing condition, and dwell limit, using seeds 3000–3511 by default. Stage 7 writes one row per transfer bout and arm, using acquisition seeds 4000–4511 and transfer seeds 5000–5511 by default. Stage 8 exports transfer and acquisition records under the approved, fixed seed ranges. The CSVs under `experiments/` are the recorded runs. The commands above write fresh copies to the project root.
+Stage 6 writes one row per seed, timing condition, and dwell limit, using seeds 3000–3511 by default. Stage 7 writes one row per transfer bout and arm, using acquisition seeds 4000–4511 and transfer seeds 5000–5511 by default. Stage 8 exports transfer and acquisition records under the approved, fixed seed ranges. Stage 9 exports the approved reversal study across five checkpoints or its acquisition audit. The CSVs under `experiments/` are the recorded runs. The commands above write fresh copies to the project root.
 
 <details>
 <summary>CLI commands for the earlier stages</summary>
@@ -41,7 +43,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 cargo run --locked --release --features desktop --bin embodied-mind-ui
 ```
 
-The native app, Embodied Mind, opens on Stage 8 and shows the active and yoked replay comparisons, including the A and B groups. Stage 7 shows the historical M4 reference. Earlier stages are available from the stage selector. The app recomputes the selected run from the displayed settings.
+The native app, Embodied Mind, opens on Stage 9 and shows how the first-probe choice changes across checkpoints for active and replay learners in reversal and sham. Stage 7 shows the historical M4 reference. Earlier stages are available from the stage selector. The app recomputes the selected run from the displayed settings.
 
 ## Research record
 
@@ -56,7 +58,7 @@ The native app, Embodied Mind, opens on Stage 8 and shows the active and yoked r
 | 6 | [Four timing conditions on new seeds](experiments/06-new-seeds/README.md) |
 | 7 | [Active probing with yoked replay](experiments/07-active-probing/README.md) |
 | 8 | [History-relative probe choice](experiments/08-probe-choice/README.md) · [Approved design](experiments/08-probe-choice/DESIGN.md) |
-| 9 | [Approved contingency-reversal design](experiments/09-contingency-reversal/DESIGN.md) |
+| 9 | [Contingency reversal](experiments/09-contingency-reversal/README.md) · [Approved design](experiments/09-contingency-reversal/DESIGN.md) |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The stage directory holds the approved design, verification record, raw data, paired analysis, and interpretation. Record deviations and label exploratory analyses in that directory.
 

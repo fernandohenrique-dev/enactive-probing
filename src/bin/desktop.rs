@@ -24,6 +24,7 @@ enum Stage {
     Validation,
     ActiveProbing,
     ProbeHistory,
+    ContingencyReversal,
 }
 
 #[derive(Clone, Copy)]
@@ -38,7 +39,7 @@ struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            stage: Stage::ProbeHistory,
+            stage: Stage::ContingencyReversal,
             isolated_timing: BaitTiming::NutrientDelay,
             seed: probing::FIRST_TRANSFER_SEED,
             seeds: probing::DEFAULT_SEED_PAIRS,
@@ -423,17 +424,79 @@ impl HistoryStudy {
     }
 }
 
+struct ReversalStudy {
+    // Condition, arm, and checkpoint. Each pair supplies 32 bouts per cell.
+    rates: [[[f64; 5]; 2]; 2],
+}
+
+impl ReversalStudy {
+    fn run() -> Self {
+        use probing::reversal::{ASSAY_BOUTS, CHECKPOINTS, Condition, SEED_PAIRS};
+        let mut choices = [[[0usize; 5]; 2]; 2];
+        probing::reversal::run(|row| {
+            let condition = usize::from(row.design.condition == Condition::Sham);
+            let arm = usize::from(row.arm == probing::Arm::Replay);
+            let checkpoint = CHECKPOINTS
+                .iter()
+                .position(|&t| t == row.checkpoint)
+                .expect("the runner emits the approved checkpoints");
+            choices[condition][arm][checkpoint] += usize::from(row.chose_new_marker());
+        });
+        let bouts = (SEED_PAIRS / 2 * ASSAY_BOUTS) as f64;
+        Self {
+            rates: choices.map(|arms| arms.map(|times| times.map(|n| 100.0 * n as f64 / bouts))),
+        }
+    }
+
+    fn show(&self, ui: &mut egui::Ui) {
+        ui.heading(RichText::new("Stage 9 · Contingency reversal").color(TEAL));
+        ui.label("2,048 active–replay pairs · 512 per direction and condition");
+        ui.label("First probes at the new marker (%) across read-only checkpoints.");
+        ui.add_space(10.0);
+        egui::Grid::new("contingency_reversal")
+            .striped(true)
+            .spacing([22.0, 8.0])
+            .show(ui, |ui| {
+                ui.strong("Additional exposures");
+                for label in [
+                    "Active reversal",
+                    "Active sham",
+                    "Replay reversal",
+                    "Replay sham",
+                ] {
+                    ui.strong(label);
+                }
+                ui.end_row();
+                for (i, time) in probing::reversal::CHECKPOINTS.into_iter().enumerate() {
+                    ui.label(time.to_string());
+                    for (condition, arm) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                        ui.monospace(number(self.rates[condition][arm][i]));
+                    }
+                    ui.end_row();
+                }
+            });
+        ui.small("The old marker remains the physical marker that had control during acquisition.");
+        ui.small(
+            "See the Stage 9 report for paired contrasts, intervals, and decision-rule checks.",
+        );
+    }
+}
+
 enum Results {
     Pairwise(Study),
     Sweep(Box<Sweep>),
     Validation(Vec<Sweep>),
     Probing(ProbeStudy),
     ProbeHistory(HistoryStudy),
+    ContingencyReversal(Box<ReversalStudy>),
 }
 
 impl Results {
     fn run(config: Config) -> Result<Self, &'static str> {
         match config.stage {
+            Stage::ContingencyReversal => {
+                Ok(Self::ContingencyReversal(Box::new(ReversalStudy::run())))
+            }
             Stage::ProbeHistory => Ok(Self::ProbeHistory(HistoryStudy::run())),
             Stage::ActiveProbing => ProbeStudy::run(probing::Config {
                 first_transfer_seed: config.seed,
@@ -466,7 +529,9 @@ struct App {
 
 impl App {
     fn start(&mut self, ctx: &egui::Context) {
-        let seed = if self.config.stage == Stage::ProbeHistory {
+        let seed = if self.config.stage == Stage::ContingencyReversal {
+            probing::reversal::FIRST_ASSAY_SEED
+        } else if self.config.stage == Stage::ProbeHistory {
             probing::history::FIRST_TRANSFER_SEED
         } else if let Ok(seed) = self.seed_input.trim().parse::<u64>() {
             seed
@@ -577,6 +642,11 @@ impl eframe::App for App {
                             Stage::ProbeHistory,
                             "Stage 8 · History of control",
                         );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::ContingencyReversal,
+                            "Stage 9 · Contingency reversal",
+                        );
                     });
                     if self.config.stage == Stage::IsolatedTiming {
                         ui.horizontal_wrapped(|ui| {
@@ -597,7 +667,10 @@ impl eframe::App for App {
 
                 ui.add_space(10.0);
                 ui.horizontal_wrapped(|ui| {
-                    if self.config.stage == Stage::ProbeHistory {
+                    if matches!(
+                        self.config.stage,
+                        Stage::ProbeHistory | Stage::ContingencyReversal
+                    ) {
                         ui.label("Approved seed ranges and timing");
                     } else {
                         let probing_stage = self.config.stage == Stage::ActiveProbing;
@@ -636,6 +709,10 @@ impl eframe::App for App {
                 ui.separator();
                 let study = match results {
                     Results::Pairwise(study) => study,
+                    Results::ContingencyReversal(study) => {
+                        study.show(ui);
+                        return;
+                    }
                     Results::ProbeHistory(study) => {
                         study.show(ui);
                         return;
@@ -812,8 +889,24 @@ mod tests {
     }
 
     #[test]
+    fn desktop_reversal_summary_matches_the_approved_run() {
+        let Results::ContingencyReversal(study) = Results::run(Config::default()).unwrap() else {
+            panic!("expected the contingency-reversal study");
+        };
+        assert_eq!(number(study.rates[0][0][0]), "0.00");
+        assert_eq!(number(study.rates[0][0][3]), "46.78");
+        assert_eq!(number(study.rates[0][0][4]), "100.00");
+        assert_eq!(number(study.rates[1][0][4]), "0.00");
+        assert_eq!(number(study.rates[0][1][4]), "47.25");
+    }
+
+    #[test]
     fn desktop_history_summary_matches_the_approved_run() {
-        let Results::ProbeHistory(study) = Results::run(Config::default()).unwrap() else {
+        let Results::ProbeHistory(study) = Results::run(Config {
+            stage: Stage::ProbeHistory,
+            ..Config::default()
+        })
+        .unwrap() else {
             panic!("expected the history-of-control study");
         };
         assert_eq!(number(study.pooled(0, 0)), "100.00");
