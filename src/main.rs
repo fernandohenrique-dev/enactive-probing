@@ -14,14 +14,16 @@ use embodied_mind_rust::probing;
 
 const HELP: &str = "Embodied Mind — delayed-bait arena
 
-Usage: embodied-mind-rust [--stage N] [--timing CONDITION] [--dwell N] [--seed N] [--seeds N] [--ticks N]
+Usage: embodied-mind-rust [--stage N] [--timing CONDITION] [--dwell N] [--acquisition] [--seed N] [--seeds N] [--ticks N]
 
-  --stage N  Reactive (1, default), fixed dwell (2), shifted timing (4), isolated timing (5), all four conditions and timers (6), or active probing (7).
+  --stage N  Reactive (1, default), fixed dwell (2), shifted timing (4), isolated timing (5), all four conditions and timers (6), active probing (7), or history-relative probe choice (8).
+  --acquisition  Write the Stage 8 acquisition audit.
   --timing   Stage 5 condition: nutrient-delay or earlier-trap-damage.
   --dwell N  Override the dwell limit in Stages 2, 4, and 5. Use 1 to 10,000 contact ticks.
   --seed N   First seed, a non-negative integer (default: 5000 in Stage 7, 3000 in Stage 6, 1001 otherwise).
   --seeds N  Number of consecutive seeds, from 1 to 1,000 (default: 512 in Stages 6 and 7, 1 otherwise).
   --ticks N  Ticks per episode, from 1 to 10,000 (default: 120).
+             Stage 8 uses the fixed, approved seed ranges and timing.
   --help     Show this help.
 
 Writes paired CSV results. Stage 6 writes one row per seed, condition, and dwell limit.
@@ -43,6 +45,8 @@ const METRICS: [&str; 9] = [
 struct Options {
     sweep: bool,
     probing: bool,
+    probe_history: bool,
+    acquisition: bool,
     fixed_dwell: bool,
     timing: BaitTiming,
     dwell_override: Option<NonZeroUsize>,
@@ -55,6 +59,8 @@ fn parse_options() -> Result<Option<Options>, String> {
     let mut options = Options {
         sweep: false,
         probing: false,
+        probe_history: false,
+        acquisition: false,
         fixed_dwell: false,
         timing: BaitTiming::Original,
         dwell_override: None,
@@ -71,6 +77,10 @@ fn parse_options() -> Result<Option<Options>, String> {
     while let Some(flag) = args.next() {
         if flag == "--help" || flag == "-h" {
             return Ok(None);
+        }
+        if flag == "--acquisition" {
+            options.acquisition = true;
+            continue;
         }
         if flag == "--timing" {
             isolated_timing = Some(match args.next().as_deref() {
@@ -91,7 +101,7 @@ fn parse_options() -> Result<Option<Options>, String> {
             .and_then(|arg| arg.parse::<u64>().ok())
             .ok_or_else(|| format!("{flag} requires a non-negative integer"))?;
         match flag.as_str() {
-            "--stage" if matches!(value, 1 | 2 | 4 | 5 | 6 | 7) => stage = value,
+            "--stage" if matches!(value, 1 | 2 | 4 | 5 | 6 | 7 | 8) => stage = value,
             "--dwell" if (1..=MAX_TICKS as u64).contains(&value) => {
                 options.dwell_override = NonZeroUsize::new(value as usize);
             }
@@ -113,6 +123,13 @@ fn parse_options() -> Result<Option<Options>, String> {
     };
     options.sweep = stage == 6;
     options.probing = stage == 7;
+    options.probe_history = stage == 8;
+    if options.acquisition && !options.probe_history {
+        return Err("--acquisition requires --stage 8".into());
+    }
+    if options.probe_history && (seed.is_some() || seeds.is_some() || ticks_supplied) {
+        return Err("Stage 8 uses the approved seed ranges and fixed timing".into());
+    }
     options.fixed_dwell = stage != 1;
     let (default_seed, default_count) = match stage {
         6 => (VALIDATION_FIRST_SEED, VALIDATION_SEEDS),
@@ -219,6 +236,46 @@ fn write_probing(out: &mut impl Write, options: Options) -> io::Result<()> {
         |trial| trials.push(trial),
     )
     .map_err(io::Error::other)?;
+    write_trial_records(out, trials)
+}
+
+fn write_probe_history(out: &mut impl Write, acquisition: bool) -> io::Result<()> {
+    if acquisition {
+        let mut records = Vec::new();
+        probing::history::acquisition_records(|row| records.push(row));
+        writeln!(
+            out,
+            "training_seed,transfer_seed,exposure,position,marker,informative_marker,donor_direction,replay_direction,shadow_direction,flipped,polarity,shared_probe_cost,shared_pulse,shared_payout"
+        )?;
+        for row in records {
+            writeln!(
+                out,
+                "{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+                row.training_seed,
+                row.transfer_seed,
+                row.exposure,
+                row.position,
+                row.marker,
+                row.informative_marker,
+                row.donor_direction,
+                row.replay_direction,
+                row.shadow_direction,
+                row.flipped,
+                row.polarity,
+                row.probe_cost,
+                row.pulse,
+                row.payout,
+            )?;
+        }
+        return out.flush();
+    }
+
+    let mut trials = Vec::new();
+    probing::history::run(|trial| trials.push(trial));
+    write_trial_records(out, trials)
+}
+
+fn write_trial_records(out: &mut impl Write, trials: Vec<probing::Trial>) -> io::Result<()> {
     writeln!(
         out,
         "training_seed,transfer_seed,bout,arm,left_position,right_position,marker_on_left,marker_0_food,marker_1_food,informative_marker,chosen_marker,chosen_position,probe_direction,pulse,chosen_food,stay,decision_tick,feedback_tick,net_energy"
@@ -252,6 +309,9 @@ fn write_probing(out: &mut impl Write, options: Options) -> io::Result<()> {
 }
 
 fn write_pairs(out: &mut impl Write, options: Options) -> io::Result<()> {
+    if options.probe_history {
+        return write_probe_history(out, options.acquisition);
+    }
     if options.probing {
         return write_probing(out, options);
     }
