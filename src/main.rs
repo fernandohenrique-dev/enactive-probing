@@ -18,6 +18,8 @@ mod revisit_csv;
 
 const HELP: &str = "Embodied Mind — delayed-bait arena
 
+Stage 14: embodied-mind-rust --stage 14 --output NEW_DIRECTORY
+
 Usage: embodied-mind-rust [--stage N] [--timing CONDITION] [--dwell N] [--acquisition] [--seed N] [--seeds N] [--ticks N]
 
   --stage N  Reactive (1, default), fixed dwell (2), shifted timing (4), isolated timing (5), all four conditions and timers (6), active probing (7), history-relative probe choice (8), contingency reversal (9), self-directed reversal (10), revisiting alternatives (11), matched command and pulse (12), or command coverage (13).
@@ -506,6 +508,18 @@ fn write_pairs(out: &mut impl Write, options: Options) -> io::Result<()> {
 }
 
 fn main() -> ExitCode {
+    let args: Vec<_> = env::args().skip(1).collect();
+    if args.len() == 4 && args[..3] == ["--stage", "14", "--output"] {
+        return match probing::discovery::revisit::pulse::viability::run(std::path::Path::new(
+            &args[3],
+        )) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     let result = match parse_options() {
         Ok(Some(options)) => write_pairs(&mut io::BufWriter::new(io::stdout().lock()), options),
         Ok(None) => io::stdout().lock().write_all(HELP.as_bytes()),

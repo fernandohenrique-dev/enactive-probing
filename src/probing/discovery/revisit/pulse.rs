@@ -1,5 +1,6 @@
 //! Stage 12. Matched command probes and read-only interventions on the lookup label.
 pub mod coverage;
+pub mod viability;
 use super::*;
 
 pub const FIRST: u64 = 100_000;
