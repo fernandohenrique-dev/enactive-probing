@@ -29,6 +29,7 @@ enum Stage {
     Revisit,
     Pulse,
     Coverage,
+    Viability,
 }
 
 #[derive(Clone, Copy)]
@@ -840,7 +841,134 @@ impl CoverageStudy {
     }
 }
 
+// Read the verified archive without silently launching a new training cohort.
+struct ViabilityView {
+    rows: Vec<Vec<f64>>,
+    context: usize,
+    compare: usize,
+}
+
+impl ViabilityView {
+    fn load() -> Self {
+        let rows = include_str!("../../experiments/14-exploration-and-viability/dashboard.csv")
+            .lines()
+            .map(|line| line.split(',').map(|x| x.parse().unwrap()).collect())
+            .collect();
+        Self {
+            rows,
+            context: 8,
+            compare: 1,
+        }
+    }
+    fn show(&mut self, ui: &mut egui::Ui) {
+        let labels = [
+            "L · Learned",
+            "Y · Yoked",
+            "G · Greedy",
+            "E · Reserve blind",
+            "P · Price blind",
+            "R · Random slots",
+            "S · Balanced sites",
+            "L · 64 episodes",
+            "E · 64 episodes",
+            "P · 64 episodes",
+        ];
+        ui.heading(RichText::new("Stage 14 · Exploration and survival").color(TEAL));
+        ui.label("Archived study   /   128 controllers   /   32,768 held-out roots   /   All deaths included");
+        ui.horizontal_wrapped(|ui| {
+            ui.selectable_value(&mut self.context, 8, "All contexts");
+            for (i, name) in ["Reversal", "Sham"].iter().enumerate() {
+                ui.strong(*name);
+                for (j, setting) in ["64 +0", "64 +4", "192 +0", "192 +4"].iter().enumerate() {
+                    ui.selectable_value(&mut self.context, i * 4 + j, *setting);
+                }
+            }
+        });
+        ui.small("Settings show starting reserve and surcharge. Select a policy below to compare it with L.");
+        let other = Color32::from_rgb(167, 85, 25);
+        ui.horizontal(|ui| {
+            ui.strong("Survival");
+            ui.colored_label(TEAL, labels[0]);
+            ui.colored_label(other, labels[self.compare]);
+        });
+        let (rect, _) =
+            ui.allocate_exact_size(egui::vec2(ui.available_width(), 156.), egui::Sense::hover());
+        let graph = rect.shrink2(egui::vec2(40., 16.));
+        let painter = ui.painter();
+        for level in [0, 50, 100] {
+            let y = graph.bottom() - graph.height() * level as f32 / 100.;
+            painter.hline(
+                graph.x_range(),
+                y,
+                egui::Stroke::new(1., Color32::LIGHT_GRAY),
+            );
+            painter.text(
+                egui::pos2(graph.left() - 5., y),
+                egui::Align2::RIGHT_CENTER,
+                format!("{level}%"),
+                egui::FontId::monospace(11.),
+                INK,
+            );
+        }
+        for t in [0, 1024, 2048, 3072, 4096] {
+            painter.text(
+                egui::pos2(
+                    graph.left() + graph.width() * t as f32 / 4096.,
+                    graph.bottom() + 3.,
+                ),
+                egui::Align2::CENTER_TOP,
+                t.to_string(),
+                egui::FontId::monospace(11.),
+                INK,
+            );
+        }
+        for (arm, color) in [(self.compare, other), (0, TEAL)] {
+            let curve = &self.rows[arm * 9 + self.context][5..];
+            let points = curve
+                .iter()
+                .enumerate()
+                .map(|(i, &v)| {
+                    egui::pos2(
+                        graph.left() + graph.width() * i as f32 / 64.,
+                        graph.bottom() - graph.height() * v as f32 / 100.,
+                    )
+                })
+                .collect();
+            painter.add(egui::Shape::line(points, egui::Stroke::new(2.5, color)));
+        }
+        egui::Grid::new("viability")
+            .striped(true)
+            .spacing([16., 4.])
+            .show(ui, |ui| {
+                for title in [
+                    "Policy",
+                    "Bouts alive",
+                    "Lifetime %",
+                    "End alive %",
+                    "Redirects",
+                ] {
+                    ui.strong(title);
+                }
+                ui.end_row();
+                for (i, label) in labels.into_iter().enumerate() {
+                    let row = &self.rows[i * 9 + self.context];
+                    if i == 0 {
+                        ui.colored_label(TEAL, label);
+                    } else {
+                        ui.selectable_value(&mut self.compare, i, label);
+                    }
+                    for v in [row[2] * 40.96, row[2], row[69], row[3]] {
+                        ui.monospace(number(v));
+                    }
+                    ui.end_row();
+                }
+            });
+        ui.small("Curves sample end-of-bout survival every 64 bouts. Lifetime counts the fatal bout. See the report for paired intervals.");
+    }
+}
+
 enum Results {
+    Viability(ViabilityView),
     Coverage(Box<CoverageStudy>),
     Pulse(PulseStudy),
     Revisit(Box<RevisitStudy>),
@@ -856,6 +984,7 @@ enum Results {
 impl Results {
     fn run(config: Config) -> Result<Self, &'static str> {
         match config.stage {
+            Stage::Viability => Ok(Self::Viability(ViabilityView::load())),
             Stage::Coverage => Ok(Self::Coverage(Box::new(CoverageStudy::run(
                 probing::discovery::revisit::pulse::coverage::blocks(),
             )))),
@@ -899,7 +1028,9 @@ struct App {
 
 impl App {
     fn start(&mut self, ctx: &egui::Context) {
-        let seed = if self.config.stage == Stage::Coverage {
+        let seed = if self.config.stage == Stage::Viability {
+            240000
+        } else if self.config.stage == Stage::Coverage {
             probing::discovery::revisit::pulse::coverage::FIRST
         } else if self.config.stage == Stage::Pulse {
             probing::discovery::revisit::pulse::FIRST
@@ -1045,6 +1176,11 @@ impl eframe::App for App {
                             Stage::Coverage,
                             "Stage 13 · Command coverage",
                         );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::Viability,
+                            "Stage 14 · Exploration and survival",
+                        );
                     });
                     if self.config.stage == Stage::IsolatedTiming {
                         ui.horizontal_wrapped(|ui| {
@@ -1073,6 +1209,7 @@ impl eframe::App for App {
                             | Stage::Revisit
                             | Stage::Pulse
                             | Stage::Coverage
+                            | Stage::Viability
                     ) {
                         ui.label("Approved seed ranges and timing");
                     } else {
@@ -1093,7 +1230,14 @@ impl eframe::App for App {
                         }
                     }
                     if ui
-                        .add_enabled(self.pending.is_none(), egui::Button::new("Run experiment"))
+                        .add_enabled(
+                            self.pending.is_none(),
+                            egui::Button::new(if self.config.stage == Stage::Viability {
+                                "View archived study"
+                            } else {
+                                "Run experiment"
+                            }),
+                        )
                         .clicked()
                     {
                         self.start(ctx);
@@ -1107,11 +1251,17 @@ impl eframe::App for App {
                     ui.colored_label(Color32::DARK_RED, error);
                 }
 
-                let Some(results) = &self.results else { return };
+                let Some(results) = &mut self.results else {
+                    return;
+                };
                 ui.add_space(14.0);
                 ui.separator();
                 let study = match results {
                     Results::Pairwise(study) => study,
+                    Results::Viability(study) => {
+                        study.show(ui);
+                        return;
+                    }
                     Results::Coverage(study) => {
                         study.show(ui);
                         return;
@@ -1319,6 +1469,18 @@ mod tests {
         assert_eq!(number(study.rates[0][1][4]), "47.25");
     }
 
+    #[test]
+    fn archived_survival_is_monotonic() {
+        let v = ViabilityView::load();
+        assert_eq!(v.rows.len(), 90);
+        for (i, row) in v.rows.iter().enumerate() {
+            assert_eq!(row.len(), 70);
+            assert_eq!((row[0] as usize, row[1] as usize), (i / 9, i % 9));
+            assert_eq!(row[5], 100.);
+            assert!(row[5..].windows(2).all(|w| w[0] >= w[1]));
+        }
+        assert_eq!(number(v.rows[8][2]), "45.16");
+    }
     #[test]
     #[ignore = "recomputes the six Stage 13 continuations for every root"]
     fn desktop_coverage_totals() {

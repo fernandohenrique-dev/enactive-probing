@@ -4,9 +4,9 @@
 
 Enactive Probing is an independent research project built in deterministic Rust. It takes inspiration from *The Embodied Mind* by Francisco Varela, Evan Thompson and Eleanor Rosch. The experiments use a small tabular learner to study how an agent's actions shape the evidence it encounters and how it adapts when a previously useful rule changes.
 
-**Stage 13 update** · [How the same 64 scheduled probes changed performance](experiments/13-command-coverage/NOTES.md)
+**Stage 14 update** · [Can an agent learn when exploration is worth its energy cost?](experiments/14-exploration-and-viability/NOTES.md)
 
-**Progress** · [13 completed stages](#research-record) · [Stage 14 design](experiments/14-exploration-and-viability/DESIGN.md) · [Run it locally](#run-it-locally)
+**Progress** · [14 completed stages](#research-record) · [Stage 14 design](experiments/14-exploration-and-viability/DESIGN.md) · [Run it locally](#run-it-locally)
 
 ## The task
 
@@ -50,6 +50,14 @@ In Stage 12 after reversal, learners reached **87.44%** accuracy with their more
 
 Both site-balanced schedules resolved the Stage 12 sham shortfall. The active learner improved and shuffling became more disruptive. There was a trade-off during reversal. Both schedules earned less energy during learning despite identical probe costs. [Interpretation and verification](experiments/13-command-coverage/NOTES.md) · [Full tables](experiments/13-command-coverage/README.md) · [Approved protocol](experiments/13-command-coverage/DESIGN.md)
 
+## Stage 14 · When is another probe worth the cost?
+
+We gave the learner a finite reserve. It could redirect up to 64 probes or use none. A small tabular controller learned from survival across practice episodes. On unseen lives we froze its timing rule while the agent continued learning how to interpret pulses.
+
+**The learner beat an exchanged schedule but failed the full timing test.** Across 32,768 held-out roots in eight contexts, it lived 330.5 bouts longer than a control that copied another agent’s redirect times. It lived 121.0 fewer bouts than the ordinary greedy agent. At a standardized early decision, the learned rule selected slightly worse moments than random allocation at the same expected rate. All 149,883 collapses in the learned arm counted.
+
+The difference depended on whether the world changed. In exploratory comparisons, learned timing gained 3.42 lifetime points over greedy after a true reversal and lost 9.32 points when control stayed at the original site. [Report and limitations](experiments/14-exploration-and-viability/NOTES.md) · [Paired intervals](experiments/14-exploration-and-viability/README.md)
+
 ### A question for the ARC-AGI community
 
 These experiments measure adaptation in a two-site environment. Their percentages refer to decisions in this task. The connection to ARC-AGI is a research question about generalization from limited experience.
@@ -74,17 +82,21 @@ Compare `command`, `pulse`, `stay_active` and `stay_blind`. A stay value of 1 me
 cargo run --locked --release --features desktop --bin embodied-mind-ui
 ```
 
-The app opens on Stage 9. Select **Stage 13 · Command coverage** and **Run experiment** to recompute reversal and sham totals. Expand the scheduled changes to see which choices actually changed. Stage 12 compares command histories. Stage 11 displays alarm, deadline and random probe counts. Stage 10 shows the reversal and sham trajectories.
+The app opens on Stage 9. Select **Stage 14 · Exploration and survival** and **View archived study** to compare survival curves by condition. Select **Stage 13 · Command coverage** and **Run experiment** to recompute reversal and sham totals. Expand the scheduled changes to see which choices actually changed. Stage 12 compares command histories. Stage 11 displays alarm, deadline and random probe counts. Stage 10 shows the reversal and sham trajectories.
 
 ### Recreate the latest report
 
-With Python 3 and NumPy installed, verify the archived records and regenerate the Stage 13 tables.
+With Python 3, NumPy and pandas installed, verify the Stage 14 archive and regenerate its tables.
 
 ```sh
-python3 experiments/13-command-coverage/analyze.py
+D=experiments/14-exploration-and-viability
+mkdir -p target/check14
+python3 "$D/audit_trace.py"
+python3 "$D/analyze.py" "$D/data" target/check14 > target/check14/README.md
+diff -u "$D/README.md" target/check14/README.md
 ```
 
-For a fresh simulation, follow the [Stage 13 reproduction instructions](experiments/13-command-coverage/NOTES.md#reproduction) or the [Stage 12 instructions](experiments/12-command-and-pulse/NOTES.md#reproduction). The [Stage 11 notes](experiments/11-revisiting-alternatives/NOTES.md#reproduction) also include full export commands.
+For a fresh simulation, follow the [Stage 14 reproduction instructions](experiments/14-exploration-and-viability/NOTES.md#reproduction), the [Stage 13 reproduction instructions](experiments/13-command-coverage/NOTES.md#reproduction) or the [Stage 12 instructions](experiments/12-command-and-pulse/NOTES.md#reproduction). The [Stage 11 notes](experiments/11-revisiting-alternatives/NOTES.md#reproduction) also include full export commands.
 
 <details>
 <summary>CLI commands and tests for Stages 1–10</summary>
@@ -145,7 +157,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 11 | [Revisiting alternatives after reversal](experiments/11-revisiting-alternatives/README.md) · [Approved design](experiments/11-revisiting-alternatives/DESIGN.md) · [Interpretation and reproduction](experiments/11-revisiting-alternatives/NOTES.md) |
 | 12 | [Using the probe command to interpret the pulse](experiments/12-command-and-pulse/README.md) · [Approved design](experiments/12-command-and-pulse/DESIGN.md) · [Interpretation and reproduction](experiments/12-command-and-pulse/NOTES.md) |
 | 13 | [Balancing command experience under a fixed probe budget](experiments/13-command-coverage/NOTES.md) · [Tables](experiments/13-command-coverage/README.md) |
-| 14 | [Can the learner tell when exploration is worth its cost?](experiments/14-exploration-and-viability/DESIGN.md) · Approved for execution |
+| 14 | [Can the learner tell when exploration is worth its cost?](experiments/14-exploration-and-viability/NOTES.md) · [Tables](experiments/14-exploration-and-viability/README.md) |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.
 
@@ -158,6 +170,7 @@ Each new stage starts with a design for review. Implementation and data collecti
 | [`src/lib.rs`](src/lib.rs) | Delayed-bait simulation and episode metrics |
 | [`src/probing.rs`](src/probing.rs) | Stage 7 acquisition, yoked replay, and frozen transfer |
 | [`src/probing/discovery/revisit/pulse.rs`](src/probing/discovery/revisit/pulse.rs) | Stage 12 matched probes, command shuffling and passive-copy checks |
+| [`viability.rs`](src/probing/discovery/revisit/pulse/viability.rs) | Stage 14 timing policies, finite reserves, reciprocal schedules and diagnostic futures |
 | [`src/main.rs`](src/main.rs) | Experiment CLI and CSV output |
 | [`src/bin/desktop.rs`](src/bin/desktop.rs) | egui desktop runner |
 | [`experiments/`](experiments/) | Study methods, archived runs, and analysis |
