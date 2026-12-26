@@ -6,7 +6,7 @@ Enactive Probing is an independent research project built in deterministic Rust.
 
 **Stage 13 update** · [How the same 64 scheduled probes changed performance](experiments/13-command-coverage/NOTES.md)
 
-**Progress** · [13 completed stages](#research-record) · [Run it locally](#run-it-locally)
+**Progress** · [13 completed stages](#research-record) · [Stage 14 proposal](experiments/14-exploration-and-viability/DESIGN.md) · [Run it locally](#run-it-locally)
 
 ## The task
 
@@ -145,6 +145,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 11 | [Revisiting alternatives after reversal](experiments/11-revisiting-alternatives/README.md) · [Approved design](experiments/11-revisiting-alternatives/DESIGN.md) · [Interpretation and reproduction](experiments/11-revisiting-alternatives/NOTES.md) |
 | 12 | [Using the probe command to interpret the pulse](experiments/12-command-and-pulse/README.md) · [Approved design](experiments/12-command-and-pulse/DESIGN.md) · [Interpretation and reproduction](experiments/12-command-and-pulse/NOTES.md) |
 | 13 | [Balancing command experience under a fixed probe budget](experiments/13-command-coverage/NOTES.md) · [Tables](experiments/13-command-coverage/README.md) |
+| 14 | [Can the learner tell when exploration is worth its cost?](experiments/14-exploration-and-viability/DESIGN.md) · Draft awaiting written approval |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.
 
