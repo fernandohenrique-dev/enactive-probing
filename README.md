@@ -127,7 +127,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 
 | Stage | Experiment |
 | --- | --- |
-| Pilot | [Eight-seed smoke test](pilot-pairs.csv) |
+| Pilot | [Eight-seed smoke test](pilot-pairs.csv) · [Same runs with ticks alive for both agents](pilot-pairs-with-lifetimes.csv) |
 | 1 | [Delayed bait and the Reactive baseline](experiments/01-delayed-bait/README.md) |
 | 2 | [Six-tick dwell control](experiments/02-fixed-dwell/README.md) |
 | 3 | [Fixed-dwell sweep](experiments/03-dwell-sweep/README.md) |
