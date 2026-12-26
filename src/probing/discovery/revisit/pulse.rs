@@ -1,4 +1,5 @@
 //! Stage 12. Matched command probes and read-only interventions on the lookup label.
+pub mod coverage;
 use super::*;
 
 pub const FIRST: u64 = 100_000;
@@ -239,6 +240,11 @@ impl TestBank {
 }
 
 pub fn run(block: Block, out: &mut impl Recorder) {
+    run_group(block, std::slice::from_mut(out));
+}
+
+// A single Stage 12 donor or the three Stage 13 forks in R, S, C order.
+fn run_group(block: Block, outputs: &mut [impl Recorder]) {
     let bank = TestBank {
         block,
         scenes: assay_scenes(block),
@@ -254,42 +260,58 @@ pub fn run(block: Block, out: &mut impl Recorder) {
             .step(scene, replay, block.convention(phase), None);
         initial.observe(&event);
         log.push(event.probe);
-        out.online(phase, bout, &event);
+        for out in outputs.iter_mut() {
+            out.online(phase, bout, &event);
+        }
     }
     let mut pre = Permuted::default();
     pre.add_prefix(block, 0, &log);
-    bank.snapshot(phase, 0, &initial, &pre, out);
     let schedule = random_schedule(block);
-    for phase in [Phase::Reversal, Phase::Sham] {
-        let mut donor = initial.clone();
-        let mut draws = streams.clone();
-        log.clear();
-        let mut checkpoint = 1;
-        for (window, &(random_at, command)) in schedule.iter().enumerate() {
-            for offset in 1..=WINDOW {
-                let bout = window * WINDOW + offset;
-                let (scene, replay) = draws.next();
-                let event = donor.state.step(
-                    scene,
-                    replay,
-                    block.convention(phase),
-                    Some((Policy::Random, offset, random_at, command)),
-                );
-                donor.observe(&event);
-                log.push(event.probe);
-                out.online(phase, bout, &event);
-            }
-            let time = log.len();
-            if time == CHECKPOINTS[checkpoint] {
-                let mut permuted = pre.clone();
-                permuted.add_prefix(block, time, &log);
-                bank.snapshot(phase, time, &donor, &permuted, out);
-                checkpoint += 1;
+    let sites = coverage::sites(block.root);
+    for (index, out) in outputs.iter_mut().enumerate() {
+        bank.snapshot(phase, 0, &initial, &pre, out);
+        for phase in [Phase::Reversal, Phase::Sham] {
+            let mut donor = initial.clone();
+            let mut draws = streams.clone();
+            log.clear();
+            let mut checkpoint = 1;
+            for (window, &(random_at, command)) in schedule.iter().enumerate() {
+                for offset in 1..=WINDOW {
+                    let bout = window * WINDOW + offset;
+                    let (scene, replay) = draws.next();
+                    let event = if index != 0 && offset == random_at {
+                        coverage::scheduled(
+                            &mut donor.state,
+                            scene,
+                            replay,
+                            block.convention(phase),
+                            sites[window],
+                            command,
+                            index == 2,
+                        )
+                    } else {
+                        donor.state.step(
+                            scene,
+                            replay,
+                            block.convention(phase),
+                            Some((Policy::Random, offset, random_at, command)),
+                        )
+                    };
+                    donor.observe(&event);
+                    log.push(event.probe);
+                    out.online(phase, bout, &event);
+                }
+                let time = log.len();
+                if time == CHECKPOINTS[checkpoint] {
+                    let mut permuted = pre.clone();
+                    permuted.add_prefix(block, time, &log);
+                    bank.snapshot(phase, time, &donor, &permuted, out);
+                    checkpoint += 1;
+                }
             }
         }
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;

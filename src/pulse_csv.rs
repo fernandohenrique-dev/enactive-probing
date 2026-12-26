@@ -181,3 +181,157 @@ pub fn write(out: &mut impl Write, mode: Mode, root: Option<u64>) -> io::Result<
     }
     out.flush()
 }
+
+// Stage 13 reuses the full Stage 12 schema. Attach a schedule ledger to the
+// final old-marker row of each continuation so it is stored exactly once.
+#[derive(Default)]
+struct Ledger {
+    acquisition: [[usize; 2]; 2],
+    visits: [[usize; 2]; 2],
+    changes: [usize; 4],
+    sites: [usize; 2],
+    ties: usize,
+    slots: String,
+    energy: i32,
+    food: usize,
+    stay: usize,
+    leave: usize,
+}
+
+impl Ledger {
+    fn observe(&mut self, phase: Phase, bout: usize, e: &Event, policy: &str) {
+        use embodied_mind_rust::probing::discovery::revisit::Trigger;
+        use std::fmt::Write;
+        let p = e.probe;
+        let (m, c) = (p.marker(), p.command);
+        if phase == Phase::Acquisition {
+            self.acquisition[m][c] += 1;
+            return;
+        }
+        if bout == 1 {
+            *self = Self {
+                acquisition: self.acquisition,
+                visits: self.acquisition,
+                ..Self::default()
+            };
+        }
+        if e.trigger != Trigger::Ordinary {
+            let [a, b] = self.visits[m];
+            assert_eq!(self.sites.iter().sum::<usize>(), (bout - 1) / 64);
+            if policy == "C" && a != b {
+                assert_eq!(c, usize::from(a > b));
+            }
+            if policy == "R" {
+                assert_ne!(m, e.proposal.0);
+            }
+            self.ties += usize::from(a == b);
+            self.sites[m] += 1;
+            self.changes[(m ^ e.proposal.0) + 2 * (c ^ e.proposal.1)] += 1;
+            write!(
+                self.slots,
+                "{bout}.{}{}.{m}{c}.{a}.{b} ",
+                e.proposal.0, e.proposal.1
+            )
+            .unwrap();
+        } else {
+            assert_eq!((m, c), e.proposal);
+        }
+        self.visits[m][c] += 1;
+        self.energy += i32::from(p.net_energy());
+        let food = p.payout() > 0;
+        self.food += usize::from(food);
+        self.stay += usize::from(food && p.stayed);
+        self.leave += usize::from(!food && !p.stayed);
+        if bout == 4096 {
+            assert_eq!(self.changes.iter().sum::<usize>(), 64);
+            if policy != "R" {
+                assert_eq!(self.sites, [32, 32]);
+            }
+        }
+    }
+}
+
+struct Fork<'a> {
+    policy: &'static str,
+    ledger: Ledger,
+    export: Export<'a, Vec<u8>>,
+}
+impl Recorder for Fork<'_> {
+    fn online(&mut self, phase: Phase, bout: usize, e: &Event) {
+        self.ledger.observe(phase, bout, e, self.policy);
+        if self.export.mode == Mode::Online {
+            write!(self.export.out, "{},", self.policy).unwrap();
+            self.export.online(phase, bout, e);
+        }
+    }
+    fn matched(&mut self, c: Case) {
+        if self.export.mode == Mode::Matched {
+            write!(self.export.out, "{},", self.policy).unwrap();
+            self.export.matched(c);
+        }
+    }
+    fn snapshot(&mut self, row: Snapshot) {
+        if self.export.mode != Mode::Summary {
+            return;
+        }
+        let l = &self.ledger;
+        let w = &mut self.export.out;
+        write!(w, "{},", self.policy).unwrap();
+        if row.time == 4096 && row.marker == self.export.block.old_marker {
+            for n in l
+                .changes
+                .into_iter()
+                .chain(l.sites)
+                .chain([l.ties, l.food, l.stay, l.leave])
+            {
+                write!(w, "{n},").unwrap();
+            }
+            write!(w, "{},{},", l.energy, l.slots.trim_end()).unwrap();
+        } else {
+            write!(w, ",,,,,,,,,,,,").unwrap();
+        }
+        self.export.snapshot(row);
+    }
+}
+
+pub fn coverage(out: &mut impl Write, mode: Mode, root: Option<u64>) -> io::Result<()> {
+    use pulse::coverage;
+    write!(out, "policy,")?;
+    if mode == Mode::Summary {
+        write!(
+            out,
+            "neither,marker_only,command_only,both,A,B,ties,food,stay_food,leave_trap,energy,slots,"
+        )?;
+    }
+    header(out, mode)?;
+    let mut sampled = [0; 2];
+    for block in coverage::blocks() {
+        if mode != Mode::Summary
+            && !root.map_or(sampled[block.old_marker] < 32, |r| r == block.root)
+        {
+            continue;
+        }
+        sampled[block.old_marker] += 1;
+        let mut buffers: [Vec<u8>; 3] = Default::default();
+        let mut forks = ["R", "S", "C"]
+            .into_iter()
+            .zip(buffers.iter_mut())
+            .map(|(policy, out)| Fork {
+                policy,
+                ledger: Ledger::default(),
+                export: Export {
+                    out,
+                    block,
+                    mode,
+                    result: Ok(()),
+                },
+            })
+            .collect::<Vec<_>>();
+        coverage::run(block, forks.as_mut_slice().try_into().unwrap());
+        for fork in forks {
+            fork.export.result?;
+            out.write_all(fork.export.out)?;
+        }
+    }
+    out.flush()
+}

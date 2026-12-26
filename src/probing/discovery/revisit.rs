@@ -100,6 +100,19 @@ impl State {
                 choice = (proposal.0 ^ 1, command);
             }
         }
+        self.apply(scene, replay, convention, proposal, choice, reason)
+    }
+
+    fn apply(
+        &mut self,
+        scene: Scene,
+        replay: usize,
+        convention: Convention,
+        proposal: (usize, usize),
+        choice: (usize, usize),
+        reason: Trigger,
+    ) -> Event {
+        let score = self.errors[proposal.0].score();
         // Save both pulse predictions before observing the outcome.
         let predictions = self.learners.active.counts[choice.0][choice.1]
             .map(|[harm, food]| f64::from(food + 1) / f64::from(food + harm + 2));
