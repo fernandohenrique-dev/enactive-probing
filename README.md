@@ -4,7 +4,7 @@
 
 Enactive Probing is an independent research project built in deterministic Rust. It takes inspiration from *The Embodied Mind* by Francisco Varela, Evan Thompson and Eleanor Rosch. The experiments use a small tabular learner to study how an agent's actions shape the evidence it encounters and how it adapts when a previously useful rule changes.
 
-**Progress** · [12 completed stages](#research-record) · [Stage 13 proposal](experiments/13-command-coverage/DESIGN.md) · [Run it locally](#run-it-locally)
+**Progress** · [12 completed stages](#research-record) · [Stage 13 design](experiments/13-command-coverage/DESIGN.md) · [Run it locally](#run-it-locally)
 
 ## The task
 
@@ -36,7 +36,7 @@ Across **32,768 independent seeds**, correct historical pairing improved accurac
 
 **One prespecified check failed.** In sham, the advantage over shuffled labels was **4.29 points** (95% interval 4.19 to 4.38), below the +5 target. At the original informative site, 18,057 learners had used only one command. That left few distinct labels for the shuffle to exchange. [Interpretation and audit](experiments/12-command-and-pulse/NOTES.md)
 
-## Stage 13 proposal · Can better practice close the gap?
+## Stage 13 design · Can better practice close the gap?
 
 After reversal, learners reached **87.44%** accuracy with their more frequently practiced command and **68.51%** with the less practiced one. The next design keeps the budget at 64 scheduled probes and compares three ways to spend it.
 
@@ -44,7 +44,7 @@ After reversal, learners reached **87.44%** accuracy with their more frequently 
 2. Divide scheduled probes equally between sites and choose a random command.
 3. Use the same site schedule as in 2 and choose the less practiced command at each site.
 
-The comparison between 2 and 3 isolates what command targeting adds. The design requires improvement in the active learner's own accuracy before calling the sham limitation resolved. A larger gap caused solely by a weaker shuffled observer would fail that test. **Stage 13 awaits written approval.** [Review the draft](experiments/13-command-coverage/DESIGN.md)
+The comparison between 2 and 3 isolates what command targeting adds. The design requires improvement in the active learner's own accuracy before calling the sham limitation resolved. A larger gap caused solely by a weaker shuffled observer would fail that test. **Stage 13 has written approval.** [Review the protocol](experiments/13-command-coverage/DESIGN.md)
 
 ### A question for the ARC-AGI community
 
@@ -140,7 +140,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 10 | [Self-directed contingency reversal](experiments/10-self-directed-reversal/README.md) · [Approved design](experiments/10-self-directed-reversal/DESIGN.md) |
 | 11 | [Revisiting alternatives after reversal](experiments/11-revisiting-alternatives/README.md) · [Approved design](experiments/11-revisiting-alternatives/DESIGN.md) · [Interpretation and reproduction](experiments/11-revisiting-alternatives/NOTES.md) |
 | 12 | [Using the probe command to interpret the pulse](experiments/12-command-and-pulse/README.md) · [Approved design](experiments/12-command-and-pulse/DESIGN.md) · [Interpretation and reproduction](experiments/12-command-and-pulse/NOTES.md) |
-| 13 | [Balancing command experience under a fixed probe budget](experiments/13-command-coverage/DESIGN.md) · Draft awaiting written approval |
+| 13 | [Balancing command experience under a fixed probe budget](experiments/13-command-coverage/DESIGN.md) · Approved for implementation |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.
 

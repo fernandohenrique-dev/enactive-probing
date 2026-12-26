@@ -1,6 +1,10 @@
 # Stage 13 · Can a fixed probe budget improve the less-used command?
 
-**Draft v0.1 · Awaiting written approval.** This document registers a proposal for review. Implementation, fixture tests, collection and analysis begin after approval.
+**Approved v1.0 · Written authorization recorded before implementation.** The research lead approved Stage 13 with the following binding clarifications.
+
+For each scheduled slot compare the ordinary proposal with the executed pair. Record four mutually exclusive counts per root, branch and policy (marker only, command only, both, neither). Their sum must be 64. S and C execute 32 A and 32 B even when the proposal agrees. All policies pay the same total cost. C may consult only pre-probe cumulative command counts at that physical marker and a fair tie draw, with no accuracy or bait input.
+
+Retain every root and S as the spatial control. The primary paired 95% interval for C minus S on the R-defined minority must lie wholly above +5 pp. Test directional equivalence separately from improvement and monitor majority losses. In addition to the table below, require a replicated R sham shortfall, positive active mean BA change versus R (lower bound above zero), and both H and the active minority gain above +5 pp for sham resolution. Separate active gains from shuffled losses. Apply these safeguards to S as well.
 
 ## Research question
 
