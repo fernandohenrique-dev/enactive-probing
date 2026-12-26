@@ -27,6 +27,7 @@ enum Stage {
     ContingencyReversal,
     SelfDirectedReversal,
     Revisit,
+    Pulse,
 }
 
 #[derive(Clone, Copy)]
@@ -636,7 +637,89 @@ impl RevisitStudy {
     }
 }
 
+#[derive(Default)]
+struct PulseStudy {
+    target: usize,
+    correct: [u64; 9],
+    free_new: [u64; 5],
+}
+
+impl probing::discovery::revisit::pulse::Recorder for PulseStudy {
+    fn snapshot(&mut self, row: probing::discovery::revisit::pulse::Snapshot) {
+        // Each reversal snapshot includes both markers. Filter by the root's
+        // physical new marker in the per-block receiver.
+        if row.phase == probing::discovery::Phase::Reversal
+            && row.time == 4096
+            && row.marker == self.target
+        {
+            for (total, score) in self.correct.iter_mut().zip(row.scores) {
+                *total += u64::from(score.correct());
+            }
+            for (total, score) in self.free_new.iter_mut().zip(row.free) {
+                *total += u64::from(score.new_choices);
+            }
+        }
+    }
+}
+
+impl PulseStudy {
+    fn run() -> Self {
+        use probing::discovery::revisit::pulse;
+        let mut study = Self::default();
+        for block in pulse::blocks() {
+            study.target = block.new_marker();
+            pulse::run(block, &mut study);
+        }
+        study
+    }
+    fn accuracy(&self, index: usize) -> f64 {
+        100.0 * self.correct[index] as f64 / (64 * probing::discovery::BLOCKS) as f64
+    }
+    fn show(&self, ui: &mut egui::Ui) {
+        ui.heading(RichText::new("Stage 12 · Command and pulse").color(TEAL));
+        ui.label("32,768 roots · true reversal · final new-marker assay");
+        ui.label("Free choice measures site preference. Matched accuracy gives each command equal weight.");
+        egui::Grid::new("pulse")
+            .striped(true)
+            .spacing([16.0, 8.0])
+            .show(ui, |ui| {
+                for label in ["History", "Free choice new %", "Aligned %", "Inverted %"] {
+                    ui.strong(label);
+                }
+                ui.end_row();
+                for (i, (arm, read)) in [
+                    ("Active", 0),
+                    ("Shuffled", 2),
+                    ("Replay", 4),
+                    ("Action-blind", 6),
+                    ("Labelled copy", 7),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    ui.label(arm);
+                    ui.monospace(number(
+                        100.0 * self.free_new[i] as f64 / (32 * probing::discovery::BLOCKS) as f64,
+                    ));
+                    ui.monospace(number(self.accuracy(read)));
+                    ui.monospace(if read == 6 {
+                        "—".into()
+                    } else {
+                        number(self.accuracy(read + 1))
+                    });
+                    ui.end_row();
+                }
+            });
+        ui.label(format!(
+            "Active minus shuffled · {} percentage points",
+            signed(self.accuracy(0) - self.accuracy(2))
+        ));
+        ui.small("Counts and decisions verified against the labelled copy. See the report for paired intervals.");
+    }
+}
+
 enum Results {
+    Pulse(PulseStudy),
     Revisit(Box<RevisitStudy>),
     Pairwise(Study),
     Sweep(Box<Sweep>),
@@ -650,6 +733,7 @@ enum Results {
 impl Results {
     fn run(config: Config) -> Result<Self, &'static str> {
         match config.stage {
+            Stage::Pulse => Ok(Self::Pulse(PulseStudy::run())),
             Stage::Revisit => Ok(Self::Revisit(Box::new(RevisitStudy::run()))),
             Stage::SelfDirectedReversal => Ok(Self::SelfDirectedReversal(Box::new(
                 DiscoveryStudy::run(probing::discovery::blocks()),
@@ -689,7 +773,9 @@ struct App {
 
 impl App {
     fn start(&mut self, ctx: &egui::Context) {
-        let seed = if self.config.stage == Stage::Revisit {
+        let seed = if self.config.stage == Stage::Pulse {
+            probing::discovery::revisit::pulse::FIRST
+        } else if self.config.stage == Stage::Revisit {
             probing::discovery::revisit::FIRST
         } else if self.config.stage == Stage::SelfDirectedReversal {
             probing::discovery::FIRST_ROOT
@@ -821,6 +907,11 @@ impl eframe::App for App {
                             Stage::Revisit,
                             "Stage 11 · Revisiting alternatives",
                         );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::Pulse,
+                            "Stage 12 · Command and pulse",
+                        );
                     });
                     if self.config.stage == Stage::IsolatedTiming {
                         ui.horizontal_wrapped(|ui| {
@@ -847,6 +938,7 @@ impl eframe::App for App {
                             | Stage::ContingencyReversal
                             | Stage::SelfDirectedReversal
                             | Stage::Revisit
+                            | Stage::Pulse
                     ) {
                         ui.label("Approved seed ranges and timing");
                     } else {
@@ -886,6 +978,10 @@ impl eframe::App for App {
                 ui.separator();
                 let study = match results {
                     Results::Pairwise(study) => study,
+                    Results::Pulse(study) => {
+                        study.show(ui);
+                        return;
+                    }
                     Results::Revisit(study) => {
                         study.show(ui);
                         return;
@@ -1086,7 +1182,18 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "recomputes all 32,768 Stage 11 blocks"]
+    #[ignore = "recomputes all 32,768 Stage 12 blocks"]
+    fn desktop_pulse_totals_match_archive() {
+        let study = PulseStudy::run();
+        assert_eq!(number(study.accuracy(0)), "77.98");
+        assert_eq!(number(study.accuracy(1)), "22.02");
+        assert_eq!(number(study.accuracy(2)), "58.09");
+        assert_eq!(number(study.accuracy(6)), "50.00");
+        assert_eq!(study.correct[0], study.correct[7]);
+    }
+
+    #[test]
+    #[ignore = "recomputes all Stage 11 blocks"]
     fn desktop_revisit_totals_match_archive() {
         let study = RevisitStudy::run();
         assert_eq!(study.totals[0][0], [242, 0, 0, 0]);
