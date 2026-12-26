@@ -28,6 +28,7 @@ enum Stage {
     SelfDirectedReversal,
     Revisit,
     Pulse,
+    Coverage,
 }
 
 #[derive(Clone, Copy)]
@@ -718,7 +719,129 @@ impl PulseStudy {
     }
 }
 
+#[derive(Default)]
+struct CoverageRoot {
+    old: usize,
+    controlled: [Option<probing::discovery::revisit::pulse::Snapshot>; 2],
+    changes: [[usize; 4]; 2],
+}
+impl probing::discovery::revisit::pulse::Recorder for CoverageRoot {
+    fn snapshot(&mut self, row: probing::discovery::revisit::pulse::Snapshot) {
+        let sham = usize::from(row.phase == probing::discovery::Phase::Sham);
+        if row.time == 4096 && row.marker == self.old ^ (1 - sham) {
+            self.controlled[sham] = Some(row);
+        }
+    }
+    fn online(
+        &mut self,
+        phase: probing::discovery::Phase,
+        _: usize,
+        e: &probing::discovery::revisit::Event,
+    ) {
+        if e.trigger != probing::discovery::revisit::Trigger::Ordinary {
+            let change = (e.probe.marker() ^ e.proposal.0) + 2 * (e.probe.command ^ e.proposal.1);
+            self.changes[usize::from(phase == probing::discovery::Phase::Sham)][change] += 1;
+        }
+    }
+}
+
+#[derive(Default)]
+struct CoverageStudy {
+    roots: usize,
+    totals: [[[usize; 4]; 3]; 2],
+    changes: [[[usize; 4]; 3]; 2],
+}
+impl CoverageStudy {
+    fn run(blocks: impl Iterator<Item = probing::discovery::Block>) -> Self {
+        let mut study = Self::default();
+        for block in blocks {
+            let mut outputs = std::array::from_fn(|_| CoverageRoot {
+                old: block.old_marker,
+                ..Default::default()
+            });
+            probing::discovery::revisit::pulse::coverage::run(block, &mut outputs);
+            study.roots += 1;
+            for b in 0..2 {
+                let reference = outputs[0].controlled[b].as_ref().unwrap();
+                let [a, z] = reference.counts[0].map(|x| x.iter().flatten().sum::<u32>());
+                let minority = usize::from(a >= z);
+                for (i, output) in outputs.iter().enumerate() {
+                    let scores = output.controlled[b].as_ref().unwrap().scores;
+                    let correct = |c: usize| usize::from(scores[0].stay[c] + scores[0].leave[c]);
+                    let row = [
+                        2 * correct(minority),
+                        2 * correct(1 - minority),
+                        usize::from(scores[0].correct()),
+                        usize::from(scores[2].correct()),
+                    ];
+                    for (j, value) in row.into_iter().enumerate() {
+                        study.totals[b][i][j] += value;
+                        study.changes[b][i][j] += output.changes[b][j];
+                    }
+                }
+            }
+        }
+        study
+    }
+    fn rates(&self, b: usize, i: usize) -> [f64; 4] {
+        self.totals[b][i].map(|v| 100. * v as f64 / (64 * self.roots) as f64)
+    }
+    fn show(&self, ui: &mut egui::Ui) {
+        ui.heading(RichText::new("Stage 13 · Command coverage").color(TEAL));
+        ui.label("32,768 roots · 64 scheduled probes per continuation · command ranks fixed by R");
+        ui.label("R redirects to the opposite marker. S and C schedule 32 probes per marker. C targets the less used command.");
+        for (b, title) in ["True reversal · new marker", "Sham · old marker"]
+            .iter()
+            .enumerate()
+        {
+            ui.add_space(8.);
+            ui.strong(*title);
+            egui::Grid::new(("coverage", b))
+                .striped(true)
+                .spacing([14., 6.])
+                .show(ui, |ui| {
+                    for h in [
+                        "Policy",
+                        "Minority %",
+                        "Majority %",
+                        "Active %",
+                        "Shuffled %",
+                        "Gap (pp)",
+                    ] {
+                        ui.strong(h);
+                    }
+                    ui.end_row();
+                    for (i, p) in ["R · Reference", "S · Sites", "C · Commands"]
+                        .iter()
+                        .enumerate()
+                    {
+                        ui.label(*p);
+                        let row = self.rates(b, i);
+                        for x in row {
+                            ui.monospace(number(x));
+                        }
+                        ui.monospace(signed(row[2] - row[3]));
+                        ui.end_row();
+                    }
+                });
+            ui.label(format!(
+                "Minority accuracy · C minus S   {} pp",
+                signed(self.rates(b, 2)[0] - self.rates(b, 1)[0])
+            ));
+            ui.collapsing(format!("Scheduled changes · {title}"), |ui| {
+                for (p, [none, m, c, both]) in ["R", "S", "C"].into_iter().zip(self.changes[b]) {
+                    ui.monospace(format!(
+                        "{p}   Marker only {m}   Command only {c}   Both {both}   Neither {none}"
+                    ));
+                }
+            });
+        }
+        ui.small("Gap is active minus shuffled. See the archived paired intervals for the +5 pp decision rule.");
+    }
+}
+
 enum Results {
+    Coverage(Box<CoverageStudy>),
     Pulse(PulseStudy),
     Revisit(Box<RevisitStudy>),
     Pairwise(Study),
@@ -733,6 +856,9 @@ enum Results {
 impl Results {
     fn run(config: Config) -> Result<Self, &'static str> {
         match config.stage {
+            Stage::Coverage => Ok(Self::Coverage(Box::new(CoverageStudy::run(
+                probing::discovery::revisit::pulse::coverage::blocks(),
+            )))),
             Stage::Pulse => Ok(Self::Pulse(PulseStudy::run())),
             Stage::Revisit => Ok(Self::Revisit(Box::new(RevisitStudy::run()))),
             Stage::SelfDirectedReversal => Ok(Self::SelfDirectedReversal(Box::new(
@@ -773,7 +899,9 @@ struct App {
 
 impl App {
     fn start(&mut self, ctx: &egui::Context) {
-        let seed = if self.config.stage == Stage::Pulse {
+        let seed = if self.config.stage == Stage::Coverage {
+            probing::discovery::revisit::pulse::coverage::FIRST
+        } else if self.config.stage == Stage::Pulse {
             probing::discovery::revisit::pulse::FIRST
         } else if self.config.stage == Stage::Revisit {
             probing::discovery::revisit::FIRST
@@ -912,6 +1040,11 @@ impl eframe::App for App {
                             Stage::Pulse,
                             "Stage 12 · Command and pulse",
                         );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::Coverage,
+                            "Stage 13 · Command coverage",
+                        );
                     });
                     if self.config.stage == Stage::IsolatedTiming {
                         ui.horizontal_wrapped(|ui| {
@@ -939,6 +1072,7 @@ impl eframe::App for App {
                             | Stage::SelfDirectedReversal
                             | Stage::Revisit
                             | Stage::Pulse
+                            | Stage::Coverage
                     ) {
                         ui.label("Approved seed ranges and timing");
                     } else {
@@ -978,6 +1112,10 @@ impl eframe::App for App {
                 ui.separator();
                 let study = match results {
                     Results::Pairwise(study) => study,
+                    Results::Coverage(study) => {
+                        study.show(ui);
+                        return;
+                    }
                     Results::Pulse(study) => {
                         study.show(ui);
                         return;
@@ -1179,6 +1317,24 @@ mod tests {
         assert_eq!(number(study.rates[0][0][4]), "100.00");
         assert_eq!(number(study.rates[1][0][4]), "0.00");
         assert_eq!(number(study.rates[0][1][4]), "47.25");
+    }
+
+    #[test]
+    #[ignore = "recomputes the six Stage 13 continuations for every root"]
+    fn desktop_coverage_totals() {
+        let study = CoverageStudy::run(probing::discovery::revisit::pulse::coverage::blocks());
+        assert_eq!(study.roots, 32768);
+        for b in 0..2 {
+            for i in 0..3 {
+                assert_eq!(study.changes[b][i].iter().sum::<usize>(), 64 * study.roots);
+                let [minority, majority, active, _] = study.totals[b][i];
+                assert_eq!(minority + majority, 2 * active);
+            }
+        }
+        println!(
+            "Stage 13 totals {:?} changes {:?}",
+            study.totals, study.changes
+        );
     }
 
     #[test]
