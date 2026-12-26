@@ -54,7 +54,7 @@ pub fn write(out: &mut impl Write, output: Output) -> io::Result<()> {
     out.flush()
 }
 
-fn write_header(out: &mut impl Write, output: &Output) -> io::Result<()> {
+pub(super) fn write_header(out: &mut impl Write, output: &Output) -> io::Result<()> {
     write!(out, "root_seed,old_marker,new_marker,polarity,phase,bout,")?;
     match output {
         Output::Assays => writeln!(
@@ -131,7 +131,7 @@ fn write_diagnostics(out: &mut impl Write, block: Block, row: Snapshot) -> io::R
     writeln!(out)
 }
 
-fn write_trace(
+pub(super) fn write_trace(
     out: &mut impl Write,
     block: Block,
     phase: Phase,

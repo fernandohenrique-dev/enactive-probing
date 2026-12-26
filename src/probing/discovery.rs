@@ -1,5 +1,7 @@
 //! Stage 10. Every online sample is selected by the continuing active learner.
 
+pub mod revisit;
+
 use super::{
     ACQUISITION_POSITIONS, Convention, Feedback, Learner, PAYOUT, PROBE_COST, SplitMix64, bit,
     history, shuffle,
@@ -182,7 +184,17 @@ fn probe_in_bout(
     convention: Convention,
     replay_command: usize,
 ) -> Probe {
-    let (marker, command) = state.active.choose(scene.ties);
+    let choice = state.active.choose(scene.ties);
+    execute(state, scene, convention, replay_command, choice)
+}
+
+fn execute(
+    state: &mut History,
+    scene: Scene,
+    convention: Convention,
+    replay_command: usize,
+    (marker, command): (usize, usize),
+) -> Probe {
     let feedback = scene.feedback(convention, marker, command);
     let stayed = state.active.stay_value(marker, command, feedback.pulse) > 0.0;
 
