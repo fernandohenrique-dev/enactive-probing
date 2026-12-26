@@ -210,7 +210,7 @@ def bootstrap(metrics, cells):
     return results, means
 
 
-def table(header, rows):
+def table(header, rows, *, last=False):
     print("| " + " | ".join(header.split()) + " |")
     print("|" + "---|" * len(header.split()))
     for row in rows:
@@ -220,7 +220,8 @@ def table(header, rows):
             + " | ".join(f"{x:.2f}" if isinstance(x, float) else str(x) for x in row)
             + " |"
         )
-    print()
+    if not last:
+        print()
 
 
 def verify_ledger():
@@ -623,6 +624,7 @@ def report():
     table(
         "Metric Pooled A→B B→A A→B-minus-B→A",
         ([key, *[show(g[key]) for g in intervals]] for key in sorted(metrics)),
+        last=True,
     )
 
 

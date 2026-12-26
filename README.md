@@ -1,10 +1,12 @@
 # Enactive Probing
 
-**Can an agent learn where to look and still miss what the signal means?** In our latest experiment, a passive observer chose the informative site **99.92%** of the time. When tested at that site with both probe commands equally represented, it made the right stay-or-leave decision only **50.00%** of the time. The active learner reached **77.98%** on the same test. [Stage 12 results](experiments/12-command-and-pulse/README.md)
+**Can an agent learn where to look and still miss what the signal means?** In Stage 12, a passive observer chose the informative site **99.92%** of the time. When tested at that site with both probe commands equally represented, it made the right stay-or-leave decision only **50.00%** of the time. The active learner reached **77.98%** on the same test. [Stage 12 results](experiments/12-command-and-pulse/README.md)
 
 Enactive Probing is an independent research project built in deterministic Rust. It takes inspiration from *The Embodied Mind* by Francisco Varela, Evan Thompson and Eleanor Rosch. The experiments use a small tabular learner to study how an agent's actions shape the evidence it encounters and how it adapts when a previously useful rule changes.
 
-**Progress** · [12 completed stages](#research-record) · [Stage 13 design](experiments/13-command-coverage/DESIGN.md) · [Run it locally](#run-it-locally)
+**Stage 13 update** · [How the same 64 scheduled probes changed performance](experiments/13-command-coverage/NOTES.md)
+
+**Progress** · [13 completed stages](#research-record) · [Run it locally](#run-it-locally)
 
 ## The task
 
@@ -36,15 +38,17 @@ Across **32,768 independent seeds**, correct historical pairing improved accurac
 
 **One prespecified check failed.** In sham, the advantage over shuffled labels was **4.29 points** (95% interval 4.19 to 4.38), below the +5 target. At the original informative site, 18,057 learners had used only one command. That left few distinct labels for the shuffle to exchange. [Interpretation and audit](experiments/12-command-and-pulse/NOTES.md)
 
-## Stage 13 design · Can better practice close the gap?
+## Stage 13 · Where to spend 64 probes
 
-After reversal, learners reached **87.44%** accuracy with their more frequently practiced command and **68.51%** with the less practiced one. The next design keeps the budget at 64 scheduled probes and compares three ways to spend it.
+In Stage 12 after reversal, learners reached **87.44%** accuracy with their more frequently practiced command and **68.51%** with the less practiced one. We tested three schedules on another 32,768 roots. Each schedule used 64 of the same 4,096 probes per continuation.
 
 1. Revisit the other site and choose a random command.
 2. Divide scheduled probes equally between sites and choose a random command.
 3. Use the same site schedule as in 2 and choose the less practiced command at each site.
 
-The comparison between 2 and 3 isolates what command targeting adds. The design requires improvement in the active learner's own accuracy before calling the sham limitation resolved. A larger gap caused solely by a weaker shuffled observer would fail that test. **Stage 13 has written approval.** [Review the protocol](experiments/13-command-coverage/DESIGN.md)
+**Most of the gain came from scheduling both sites.** After reversal, accuracy on the command least practiced under schedule 1 rose from **68.58%** to **84.87%** under schedule 2 and **86.47%** under schedule 3. Targeting the less used command added **1.60 percentage points** over schedule 2 (paired 95% interval 1.51 to 1.69). That missed the prespecified +5 point target.
+
+Both site-balanced schedules resolved the Stage 12 sham shortfall. The active learner improved and shuffling became more disruptive. There was a trade-off during reversal. Both schedules earned less energy during learning despite identical probe costs. [Interpretation and verification](experiments/13-command-coverage/NOTES.md) · [Full tables](experiments/13-command-coverage/README.md) · [Approved protocol](experiments/13-command-coverage/DESIGN.md)
 
 ### A question for the ARC-AGI community
 
@@ -70,17 +74,17 @@ Compare `command`, `pulse`, `stay_active` and `stay_blind`. A stay value of 1 me
 cargo run --locked --release --features desktop --bin embodied-mind-ui
 ```
 
-The app opens on Stage 9. Select **Stage 12 · Command and pulse** and **Run experiment** to recompute the table. Stage 11 displays alarm, deadline and random probe counts. Stage 10 shows the reversal and sham trajectories.
+The app opens on Stage 9. Select **Stage 13 · Command coverage** and **Run experiment** to recompute reversal and sham totals. Expand the scheduled changes to see which choices actually changed. Stage 12 compares command histories. Stage 11 displays alarm, deadline and random probe counts. Stage 10 shows the reversal and sham trajectories.
 
 ### Recreate the latest report
 
-With Python 3 and NumPy installed, verify the archived records and regenerate the Stage 12 tables.
+With Python 3 and NumPy installed, verify the archived records and regenerate the Stage 13 tables.
 
 ```sh
-python3 experiments/12-command-and-pulse/analyze.py
+python3 experiments/13-command-coverage/analyze.py
 ```
 
-For a fresh simulation, follow the [Stage 12 reproduction instructions](experiments/12-command-and-pulse/NOTES.md#reproduction). The [Stage 11 notes](experiments/11-revisiting-alternatives/NOTES.md#reproduction) also include full export commands.
+For a fresh simulation, follow the [Stage 13 reproduction instructions](experiments/13-command-coverage/NOTES.md#reproduction) or the [Stage 12 instructions](experiments/12-command-and-pulse/NOTES.md#reproduction). The [Stage 11 notes](experiments/11-revisiting-alternatives/NOTES.md#reproduction) also include full export commands.
 
 <details>
 <summary>CLI commands and tests for Stages 1–10</summary>
@@ -140,7 +144,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 10 | [Self-directed contingency reversal](experiments/10-self-directed-reversal/README.md) · [Approved design](experiments/10-self-directed-reversal/DESIGN.md) |
 | 11 | [Revisiting alternatives after reversal](experiments/11-revisiting-alternatives/README.md) · [Approved design](experiments/11-revisiting-alternatives/DESIGN.md) · [Interpretation and reproduction](experiments/11-revisiting-alternatives/NOTES.md) |
 | 12 | [Using the probe command to interpret the pulse](experiments/12-command-and-pulse/README.md) · [Approved design](experiments/12-command-and-pulse/DESIGN.md) · [Interpretation and reproduction](experiments/12-command-and-pulse/NOTES.md) |
-| 13 | [Balancing command experience under a fixed probe budget](experiments/13-command-coverage/DESIGN.md) · Approved for implementation |
+| 13 | [Balancing command experience under a fixed probe budget](experiments/13-command-coverage/NOTES.md) · [Tables](experiments/13-command-coverage/README.md) |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.
 
