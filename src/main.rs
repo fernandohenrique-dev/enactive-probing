@@ -12,18 +12,22 @@ use embodied_mind_rust::{
 
 use embodied_mind_rust::probing;
 
+mod discovery_csv;
+
 const HELP: &str = "Embodied Mind — delayed-bait arena
 
 Usage: embodied-mind-rust [--stage N] [--timing CONDITION] [--dwell N] [--acquisition] [--seed N] [--seeds N] [--ticks N]
 
-  --stage N  Reactive (1, default), fixed dwell (2), shifted timing (4), isolated timing (5), all four conditions and timers (6), active probing (7), history-relative probe choice (8), or contingency reversal (9).
-  --acquisition  Write the Stage 8 or 9 acquisition audit.
+  --stage N  Reactive (1, default), fixed dwell (2), shifted timing (4), isolated timing (5), all four conditions and timers (6), active probing (7), history-relative probe choice (8), contingency reversal (9), or self-directed reversal (10).
+  --acquisition  Write the Stage 8 or 9 acquisition audit, or the Stage 10 online audit.
+  --diagnostics  Write Stage 10 per-block probe counts and first-visit summaries.
+  --trace-seed N  With Stage 10 and --acquisition, trace one approved root instead of the audit sample.
   --timing   Stage 5 condition: nutrient-delay or earlier-trap-damage.
   --dwell N  Override the dwell limit in Stages 2, 4, and 5. Use 1 to 10,000 contact ticks.
   --seed N   First seed, a non-negative integer (default: 5000 in Stage 7, 3000 in Stage 6, 1001 otherwise).
   --seeds N  Number of consecutive seeds, from 1 to 1,000 (default: 512 in Stages 6 and 7, 1 otherwise).
   --ticks N  Ticks per episode, from 1 to 10,000 (default: 120).
-             Stages 8 and 9 use fixed, approved seed ranges and timing.
+             Stages 8 through 10 use fixed, approved seed ranges and timing.
   --help     Show this help.
 
 Writes paired CSV results. Stage 6 writes one row per seed, condition, and dwell limit.
@@ -47,6 +51,7 @@ struct Options {
     probing: bool,
     probe_history: bool,
     reversal: bool,
+    discovery: Option<discovery_csv::Output>,
     acquisition: bool,
     fixed_dwell: bool,
     timing: BaitTiming,
@@ -62,6 +67,7 @@ fn parse_options() -> Result<Option<Options>, String> {
         probing: false,
         probe_history: false,
         reversal: false,
+        discovery: None,
         acquisition: false,
         fixed_dwell: false,
         timing: BaitTiming::Original,
@@ -75,6 +81,8 @@ fn parse_options() -> Result<Option<Options>, String> {
     let mut seeds = None;
     let mut ticks_supplied = false;
     let mut isolated_timing = None;
+    let mut diagnostics = false;
+    let mut trace_seed = None;
     let mut args = env::args().skip(1);
     while let Some(flag) = args.next() {
         if flag == "--help" || flag == "-h" {
@@ -82,6 +90,10 @@ fn parse_options() -> Result<Option<Options>, String> {
         }
         if flag == "--acquisition" {
             options.acquisition = true;
+            continue;
+        }
+        if flag == "--diagnostics" {
+            diagnostics = true;
             continue;
         }
         if flag == "--timing" {
@@ -94,7 +106,7 @@ fn parse_options() -> Result<Option<Options>, String> {
         }
         if !matches!(
             flag.as_str(),
-            "--stage" | "--dwell" | "--seed" | "--seeds" | "--ticks"
+            "--stage" | "--dwell" | "--seed" | "--seeds" | "--ticks" | "--trace-seed"
         ) {
             return Err(format!("unknown option: {flag}"));
         }
@@ -103,7 +115,8 @@ fn parse_options() -> Result<Option<Options>, String> {
             .and_then(|arg| arg.parse::<u64>().ok())
             .ok_or_else(|| format!("{flag} requires a non-negative integer"))?;
         match flag.as_str() {
-            "--stage" if matches!(value, 1 | 2 | 4 | 5 | 6 | 7 | 8 | 9) => stage = value,
+            "--stage" if matches!(value, 1 | 2 | 4..=10) => stage = value,
+            "--trace-seed" => trace_seed = Some(value),
             "--dwell" if (1..=MAX_TICKS as u64).contains(&value) => {
                 options.dwell_override = NonZeroUsize::new(value as usize);
             }
@@ -127,10 +140,30 @@ fn parse_options() -> Result<Option<Options>, String> {
     options.probing = stage == 7;
     options.probe_history = stage == 8;
     options.reversal = stage == 9;
-    if options.acquisition && !matches!(stage, 8 | 9) {
-        return Err("--acquisition requires --stage 8 or 9".into());
+    if options.acquisition && !matches!(stage, 8..=10) {
+        return Err("--acquisition requires --stage 8, 9, or 10".into());
     }
-    if matches!(stage, 8 | 9) && (seed.is_some() || seeds.is_some() || ticks_supplied) {
+    if diagnostics && (stage != 10 || options.acquisition) {
+        return Err("--diagnostics requires Stage 10 and its own export".into());
+    }
+    if let Some(root) = trace_seed {
+        let first = probing::discovery::FIRST_ROOT;
+        let end = first + probing::discovery::BLOCKS as u64;
+        if stage != 10 || !options.acquisition || !(first..end).contains(&root) {
+            return Err(format!(
+                "--trace-seed requires Stage 10 with --acquisition and a root from {first} through {}",
+                end - 1
+            ));
+        }
+    }
+    if stage == 10 {
+        options.discovery = Some(match (options.acquisition, diagnostics) {
+            (true, _) => discovery_csv::Output::Trace(trace_seed),
+            (_, true) => discovery_csv::Output::Diagnostics,
+            _ => discovery_csv::Output::Assays,
+        });
+    }
+    if matches!(stage, 8..=10) && (seed.is_some() || seeds.is_some() || ticks_supplied) {
         return Err(format!(
             "Stage {stage} uses the approved seed ranges and fixed timing"
         ));
@@ -391,6 +424,9 @@ fn write_reversal(out: &mut impl Write, acquisition: bool) -> io::Result<()> {
 }
 
 fn write_pairs(out: &mut impl Write, options: Options) -> io::Result<()> {
+    if let Some(output) = options.discovery {
+        return discovery_csv::write(out, output);
+    }
     if options.reversal {
         return write_reversal(out, options.acquisition);
     }

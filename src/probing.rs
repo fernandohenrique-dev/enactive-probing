@@ -1,3 +1,4 @@
+pub mod discovery;
 pub mod history;
 pub mod reversal;
 
@@ -171,7 +172,7 @@ fn acquire(seed: u64, convention: Convention, observe: impl FnMut(Exposure)) {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Learner {
     counts: [[[[u32; 2]; 2]; 2]; 2],
 }

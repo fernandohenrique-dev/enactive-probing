@@ -127,6 +127,7 @@ impl Scenario {
 }
 
 /// Fixed, local PRNG. Policies have no access to either generator.
+#[derive(Clone)]
 pub(crate) struct SplitMix64(pub(crate) u64);
 
 impl SplitMix64 {
