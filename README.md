@@ -1,6 +1,6 @@
 # Enactive Probing
 
-Embodied Mind is a Rust research project inspired by the enactive approach of Francisco Varela, Evan Thompson, and Eleanor Rosch. It studies how agents regulate contact with uncertain bait, then asks whether their own exploratory actions help them learn what to do before feedback arrives.
+Enactive Probing is a Rust research project inspired by the enactive approach of Francisco Varela, Evan Thompson, and Eleanor Rosch. It studies how agents regulate contact with uncertain bait, then asks whether their own exploratory actions help them learn what to do before feedback arrives.
 
 In Stage 7, active learning reached **87.45%** balanced pre-outcome stay-or-leave accuracy at new positions, compared with **51.52%** for yoked replay. Both learners usually chose the informative site. The stronger result concerns how the agent used the response to its probe. [Stage 7 methods and results](experiments/07-active-probing/README.md)
 
@@ -39,7 +39,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 cargo run --locked --release --features desktop --bin embodied-mind-ui
 ```
 
-The native app opens on Stage 7 and shows the active, yoked replay, and M4 results. Earlier stages are available from the stage selector. The app recomputes the selected run from the displayed settings.
+The native app, Embodied Mind, opens on Stage 7 and shows the active, yoked replay, and M4 results. Earlier stages are available from the stage selector. The app recomputes the selected run from the displayed settings.
 
 ## Research record
 
