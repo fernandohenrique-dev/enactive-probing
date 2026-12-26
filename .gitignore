@@ -9,3 +9,5 @@
 # Default CSV export names at the project root. Archived runs live in experiments/.
 /pairs.csv
 /trials.csv
+/acquisition.csv
+/stage7-trials.csv

@@ -23,6 +23,7 @@ enum Stage {
     IsolatedTiming,
     Validation,
     ActiveProbing,
+    ProbeHistory,
 }
 
 #[derive(Clone, Copy)]
@@ -37,7 +38,7 @@ struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            stage: Stage::ActiveProbing,
+            stage: Stage::ProbeHistory,
             isolated_timing: BaitTiming::NutrientDelay,
             seed: probing::FIRST_TRANSFER_SEED,
             seeds: probing::DEFAULT_SEED_PAIRS,
@@ -342,16 +343,98 @@ impl ProbeStudy {
     }
 }
 
+struct HistoryStudy {
+    // Marker assignment, arm, then first-probe rate and balanced accuracy.
+    means: [[[f64; 2]; 2]; 2],
+}
+
+impl HistoryStudy {
+    fn run() -> Self {
+        use probing::history::{FIRST_TRANSFER_SEED, SEED_PAIRS};
+
+        let mut counts: Vec<[ProbeCounts; 2]> = (0..SEED_PAIRS)
+            .map(|_| std::array::from_fn(|_| ProbeCounts::default()))
+            .collect();
+        let mut markers = [0; SEED_PAIRS];
+        probing::history::run(|trial| {
+            let seed_index = (trial.transfer_seed - FIRST_TRANSFER_SEED) as usize;
+            let arm = usize::from(trial.arm == probing::Arm::Replay);
+            markers[seed_index] = trial.informative_marker;
+            counts[seed_index][arm].record(&trial);
+        });
+        let mut means = [[[0.0; 2]; 2]; 2];
+        for (pair, marker) in counts.into_iter().zip(markers) {
+            for (arm, tally) in pair.into_iter().enumerate() {
+                let [first_probe, accuracy, ..] = tally.rates();
+                means[marker][arm][0] += first_probe / (SEED_PAIRS / 2) as f64;
+                means[marker][arm][1] += accuracy / (SEED_PAIRS / 2) as f64;
+            }
+        }
+        Self { means }
+    }
+
+    fn pooled(&self, arm: usize, metric: usize) -> f64 {
+        (self.means[0][arm][metric] + self.means[1][arm][metric]) / 2.0
+    }
+
+    fn show(&self, ui: &mut egui::Ui) {
+        ui.heading(RichText::new("Stage 8 · History of control").color(TEAL));
+        ui.label("512 seed pairs · Transfer seeds 7000–7511 · 64 bouts per arm per pair");
+        ui.label("First-probe choices are scored against the informative marker in that agent’s history.");
+        ui.add_space(10.0);
+        egui::Grid::new("probe_history")
+            .striped(true)
+            .spacing([22.0, 8.0])
+            .show(ui, |ui| {
+                for label in ["Mean per seed", "Active", "Yoked replay", "Difference (pp)"] {
+                    ui.strong(label);
+                }
+                ui.end_row();
+                for (label, active, replay) in [
+                    (
+                        "First probe at informative site (%)",
+                        self.pooled(0, 0),
+                        self.pooled(1, 0),
+                    ),
+                    (
+                        "  A informative · 256 pairs",
+                        self.means[0][0][0],
+                        self.means[0][1][0],
+                    ),
+                    (
+                        "  B informative · 256 pairs",
+                        self.means[1][0][0],
+                        self.means[1][1][0],
+                    ),
+                    (
+                        "Balanced stay-or-leave accuracy (%)",
+                        self.pooled(0, 1),
+                        self.pooled(1, 1),
+                    ),
+                ] {
+                    ui.label(label);
+                    ui.monospace(number(active));
+                    ui.monospace(number(replay));
+                    ui.monospace(signed(active - replay));
+                    ui.end_row();
+                }
+            });
+        ui.small("The Stage 8 report contains the paired intervals and approval-criterion checks.");
+    }
+}
+
 enum Results {
     Pairwise(Study),
     Sweep(Box<Sweep>),
     Validation(Vec<Sweep>),
     Probing(ProbeStudy),
+    ProbeHistory(HistoryStudy),
 }
 
 impl Results {
     fn run(config: Config) -> Result<Self, &'static str> {
         match config.stage {
+            Stage::ProbeHistory => Ok(Self::ProbeHistory(HistoryStudy::run())),
             Stage::ActiveProbing => ProbeStudy::run(probing::Config {
                 first_transfer_seed: config.seed,
                 seed_pairs: config.seeds,
@@ -383,7 +466,11 @@ struct App {
 
 impl App {
     fn start(&mut self, ctx: &egui::Context) {
-        let Ok(seed) = self.seed_input.trim().parse::<u64>() else {
+        let seed = if self.config.stage == Stage::ProbeHistory {
+            probing::history::FIRST_TRANSFER_SEED
+        } else if let Ok(seed) = self.seed_input.trim().parse::<u64>() {
+            seed
+        } else {
             self.error = Some("The first seed must be a non-negative 64-bit integer.");
             return;
         };
@@ -485,6 +572,11 @@ impl eframe::App for App {
                             Stage::ActiveProbing,
                             "Stage 7 · Active probing",
                         );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::ProbeHistory,
+                            "Stage 8 · History of control",
+                        );
                     });
                     if self.config.stage == Stage::IsolatedTiming {
                         ui.horizontal_wrapped(|ui| {
@@ -505,18 +597,24 @@ impl eframe::App for App {
 
                 ui.add_space(10.0);
                 ui.horizontal_wrapped(|ui| {
-                    let probing_stage = self.config.stage == Stage::ActiveProbing;
-                    ui.label(if probing_stage {
-                        "First transfer seed"
+                    if self.config.stage == Stage::ProbeHistory {
+                        ui.label("Approved seed ranges and timing");
                     } else {
-                        "First seed"
-                    });
-                    ui.add(egui::TextEdit::singleline(&mut self.seed_input).desired_width(145.0));
-                    ui.label("Pairs");
-                    ui.add(DragValue::new(&mut self.config.seeds).range(1..=1000));
-                    if !probing_stage {
-                        ui.label("Ticks");
-                        ui.add(DragValue::new(&mut self.config.ticks).range(1..=MAX_TICKS));
+                        let probing_stage = self.config.stage == Stage::ActiveProbing;
+                        ui.label(if probing_stage {
+                            "First transfer seed"
+                        } else {
+                            "First seed"
+                        });
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.seed_input).desired_width(145.0),
+                        );
+                        ui.label("Pairs");
+                        ui.add(DragValue::new(&mut self.config.seeds).range(1..=1000));
+                        if !probing_stage {
+                            ui.label("Ticks");
+                            ui.add(DragValue::new(&mut self.config.ticks).range(1..=MAX_TICKS));
+                        }
                     }
                     if ui
                         .add_enabled(self.pending.is_none(), egui::Button::new("Run experiment"))
@@ -538,6 +636,10 @@ impl eframe::App for App {
                 ui.separator();
                 let study = match results {
                     Results::Pairwise(study) => study,
+                    Results::ProbeHistory(study) => {
+                        study.show(ui);
+                        return;
+                    }
                     Results::Probing(study) => {
                         study.show(ui);
                         return;
@@ -710,8 +812,23 @@ mod tests {
     }
 
     #[test]
+    fn desktop_history_summary_matches_the_approved_run() {
+        let Results::ProbeHistory(study) = Results::run(Config::default()).unwrap() else {
+            panic!("expected the history-of-control study");
+        };
+        assert_eq!(number(study.pooled(0, 0)), "100.00");
+        assert_eq!(number(study.pooled(1, 0)), "45.98");
+        assert_eq!(number(study.pooled(0, 1)), "87.32");
+        assert_eq!(number(study.pooled(1, 1)), "50.01");
+    }
+
+    #[test]
     fn desktop_probing_summary_matches_the_archived_transfer_run() {
-        let Results::Probing(study) = Results::run(Config::default()).unwrap() else {
+        let Results::Probing(study) = Results::run(Config {
+            stage: Stage::ActiveProbing,
+            ..Config::default()
+        })
+        .unwrap() else {
             panic!("expected the active probing study");
         };
         assert_eq!(
