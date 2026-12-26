@@ -73,7 +73,7 @@ The native app, Embodied Mind, opens on Stage 9. Select **Stage 11 · Revisiting
 | 9 | [Contingency reversal](experiments/09-contingency-reversal/README.md) · [Approved design](experiments/09-contingency-reversal/DESIGN.md) |
 | 10 | [Self-directed contingency reversal](experiments/10-self-directed-reversal/README.md) · [Approved design](experiments/10-self-directed-reversal/DESIGN.md) |
 | 11 | [Revisiting alternatives after reversal](experiments/11-revisiting-alternatives/README.md) · [Approved design](experiments/11-revisiting-alternatives/DESIGN.md) · [Interpretation and reproduction](experiments/11-revisiting-alternatives/NOTES.md) |
-| 12 | [Using the probe command to interpret the pulse](experiments/12-command-and-pulse/DESIGN.md) · Draft awaiting written approval |
+| 12 | [Using the probe command to interpret the pulse](experiments/12-command-and-pulse/DESIGN.md) · Approved design |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The stage directory holds the approved design, verification record, raw data, paired analysis, and interpretation. Record deviations and label exploratory analyses in that directory.
 

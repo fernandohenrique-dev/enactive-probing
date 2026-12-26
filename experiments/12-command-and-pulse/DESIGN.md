@@ -1,6 +1,10 @@
 # Stage 12 · Does the learner use the probe command to interpret the pulse?
 
-**Draft v0.1 · Awaiting written approval.** This proposal covers design only. Implementation, testing and collection start after approval.
+**Approved v1.0 · Written approval recorded before implementation.** The project owner approved the five histories, matched commands, aligned and inverted readings, sampling plan and decision rules below. Implementation and collection are authorized following registration.
+
+Preserve both commands and their observed sampling frequencies, record missing command–pulse combinations, and retain all roots. Require exact active versus command-labelled passive agreement on counts and decisions before interpretation. This is an implementation invariant and cannot by itself establish that personally executing the action is necessary. Retain the ±5 percentage point directional equivalence rule, the 50% action-blind calibration, immutable frozen assessments and M4 as a historical reference only.
+
+Report site selection, pulse interpretation, historical action–pulse pairing, passive exposure and use of the correct command at decision time separately. For inverted readings the issued command remains fixed and only the lookup label changes.
 
 ## Why this question follows Stage 11
 
