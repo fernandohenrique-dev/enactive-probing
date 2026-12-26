@@ -6,7 +6,7 @@ Enactive Probing is an independent research project built in deterministic Rust.
 
 **Stage 14 update** · [Can an agent learn when exploration is worth its energy cost?](experiments/14-exploration-and-viability/NOTES.md)
 
-**Progress** · [14 completed stages](#research-record) · [Stage 14 design](experiments/14-exploration-and-viability/DESIGN.md) · [Run it locally](#run-it-locally)
+**Progress** · [Stages 10–14 inspection](reviews/stages-10-14/README.md) · [14 completed stages](#research-record) · [Stage 14 design](experiments/14-exploration-and-viability/DESIGN.md) · [Run it locally](#run-it-locally)
 
 ## The task
 
@@ -36,7 +36,7 @@ Each row uses the same donor's observations. The first test lets the learner cho
 
 Across **32,768 independent seeds**, correct historical pairing improved accuracy over shuffled labels by **19.89 percentage points** (paired 95% bootstrap interval 19.71 to 20.06). The passive copy reproduced every active count and decision. For this learner, a complete labelled record was sufficient to reconstruct the behavior. Whether an observer could independently generate that useful history remains open. [Full tables and controls](experiments/12-command-and-pulse/README.md)
 
-**One prespecified check failed.** In sham, the advantage over shuffled labels was **4.29 points** (95% interval 4.19 to 4.38), below the +5 target. At the original informative site, 18,057 learners had used only one command. That left few distinct labels for the shuffle to exchange. [Interpretation and audit](experiments/12-command-and-pulse/NOTES.md)
+**Two limits matter.** Shuffled reversal accuracy was 58.09%, outside the prespecified 45–55% chance band. In sham, the advantage over shuffled labels was **4.29 points** (95% interval 4.19 to 4.38), below the +5 target. At the original informative site, 18,057 learners had used only one command. That left few distinct labels for the shuffle to exchange. [Interpretation and audit](experiments/12-command-and-pulse/NOTES.md)
 
 ## Stage 13 · Where to spend 64 probes
 
@@ -54,9 +54,9 @@ Both site-balanced schedules resolved the Stage 12 sham shortfall. The active le
 
 We gave the learner a finite reserve. It could redirect up to 64 probes or use none. A small tabular controller learned from survival across practice episodes. On unseen lives we froze its timing rule while the agent continued learning how to interpret pulses.
 
-**The learner beat an exchanged schedule but failed the full timing test.** Across 32,768 held-out roots in eight contexts, it lived 330.5 bouts longer than a control that copied another agent’s redirect times. It lived 121.0 fewer bouts than the ordinary greedy agent. At a standardized early decision, the learned rule selected slightly worse moments than random allocation at the same expected rate. All 149,883 collapses in the learned arm counted.
+**The learner beat an exchanged schedule but failed the full timing test.** Across 32,768 held-out roots in eight contexts, it lived 330.5 bouts longer than a control that copied another agent’s redirect times. It lived 121.0 fewer bouts than the ordinary greedy agent. At the standardized decision on bout 33, the learned rule selected slightly worse moments than random allocation at the same expected rate. In 87.64% of reversal roots, the agent had yet to observe any post-switch feedback. All 149,883 collapses in the learned arm counted.
 
-The difference depended on whether the world changed. In exploratory comparisons, learned timing gained 3.42 lifetime points over greedy after a true reversal and lost 9.32 points when control stayed at the original site. [Report and limitations](experiments/14-exploration-and-viability/NOTES.md) · [Paired intervals](experiments/14-exploration-and-viability/README.md)
+The difference depended on whether the world changed. In exploratory comparisons over the entire challenge, learned timing gained 3.42 lifetime points over greedy in the reversal branch and lost 9.32 points when control stayed at the original site. [Report and limitations](experiments/14-exploration-and-viability/NOTES.md) · [Paired intervals](experiments/14-exploration-and-viability/README.md)
 
 ### A question for the ARC-AGI community
 
