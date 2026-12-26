@@ -1,0 +1,833 @@
+use std::{
+    num::NonZeroUsize,
+    sync::mpsc::{self, Receiver, TryRecvError},
+};
+
+use eframe::egui::{self, Color32, DragValue, RichText};
+use embodied_mind_rust::{
+    BaitTiming, Episode, FIXED_DWELL_TICKS, MAX_TICKS, Pair, Policy, SWEEP_MAX_DWELL, Scenario,
+    run_episode, run_fixed_dwell_episode, run_fixed_dwell_pair, run_pair,
+};
+
+use embodied_mind_rust::probing;
+
+const INK: Color32 = Color32::from_rgb(24, 49, 47);
+const TEAL: Color32 = Color32::from_rgb(24, 105, 90);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Stage {
+    Reactive,
+    FixedDwell,
+    Sweep,
+    ShiftedSweep,
+    IsolatedTiming,
+    Validation,
+    ActiveProbing,
+}
+
+#[derive(Clone, Copy)]
+struct Config {
+    stage: Stage,
+    isolated_timing: BaitTiming,
+    seed: u64,
+    seeds: usize,
+    ticks: usize,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            stage: Stage::ActiveProbing,
+            isolated_timing: BaitTiming::NutrientDelay,
+            seed: probing::FIRST_TRANSFER_SEED,
+            seeds: probing::DEFAULT_SEED_PAIRS,
+            ticks: 120,
+        }
+    }
+}
+
+struct Row {
+    seed: u64,
+    pair: Pair,
+    common: Pair,
+}
+
+struct Study {
+    config: Config,
+    rows: Vec<Row>,
+}
+
+impl Config {
+    fn seeds(&self) -> Result<std::ops::RangeInclusive<u64>, &'static str> {
+        let last = self
+            .seed
+            .checked_add(self.seeds as u64 - 1)
+            .ok_or("The seed sequence exceeds the maximum 64-bit unsigned integer.")?;
+        Ok(self.seed..=last)
+    }
+}
+
+impl Study {
+    fn run(config: Config) -> Result<Self, &'static str> {
+        let compare = if config.stage == Stage::FixedDwell {
+            run_fixed_dwell_pair
+        } else {
+            run_pair
+        };
+        let mut rows = Vec::with_capacity(config.seeds);
+        for seed in config.seeds()? {
+            let scenario = Scenario::new(seed, config.ticks)?;
+            let pair = compare(&scenario);
+            let common_ticks = pair.reactive.ticks_alive.min(pair.reactive_m4.ticks_alive);
+            let common = if common_ticks == config.ticks {
+                pair.clone()
+            } else {
+                compare(&Scenario::new(seed, common_ticks)?)
+            };
+            rows.push(Row { seed, pair, common });
+        }
+        Ok(Self { config, rows })
+    }
+
+    fn means(&self, pair: impl Fn(&Row) -> &Pair, metric: impl Fn(&Episode) -> f64) -> (f64, f64) {
+        let (a, b) = self.rows.iter().map(pair).fold((0.0, 0.0), |(a, b), pair| {
+            (a + metric(&pair.reactive), b + metric(&pair.reactive_m4))
+        });
+        let count = self.rows.len() as f64;
+        (a / count, b / count)
+    }
+}
+
+#[derive(Default)]
+struct Rates {
+    trap: f64,
+    early: f64,
+}
+
+impl Rates {
+    fn add(&mut self, episode: &Episode) {
+        self.trap += trap_share(episode);
+        self.early += early_rate(episode);
+    }
+}
+
+struct Sweep {
+    config: Config,
+    timing: BaitTiming,
+    m4: Rates,
+    controls: [Rates; SWEEP_MAX_DWELL],
+}
+
+impl Sweep {
+    fn run(config: Config) -> Result<Self, &'static str> {
+        let timing = match config.stage {
+            Stage::ShiftedSweep => BaitTiming::Shifted,
+            Stage::IsolatedTiming => config.isolated_timing,
+            _ => BaitTiming::Original,
+        };
+        Self::run_at(config, timing)
+    }
+
+    fn run_at(config: Config, timing: BaitTiming) -> Result<Self, &'static str> {
+        let mut m4 = Rates::default();
+        let mut controls = std::array::from_fn(|_| Rates::default());
+        for seed in config.seeds()? {
+            let scenario = Scenario::with_timing(seed, config.ticks, timing)?;
+            m4.add(&run_episode(&scenario, Policy::ReactiveM4));
+            for (index, control) in controls.iter_mut().enumerate() {
+                let dwell = NonZeroUsize::new(index + 1).unwrap();
+                control.add(&run_fixed_dwell_episode(&scenario, dwell));
+            }
+        }
+        Ok(Self {
+            config,
+            timing,
+            m4,
+            controls,
+        })
+    }
+
+    fn show(&self, ui: &mut egui::Ui) {
+        let seeds = self
+            .config
+            .seeds()
+            .expect("validated before running the sweep");
+        let count = self.config.seeds as f64;
+        let heading = match self.config.stage {
+            Stage::Validation => "Stage 6 results",
+            Stage::ShiftedSweep => "Stage 4 results",
+            Stage::IsolatedTiming => match self.config.isolated_timing {
+                BaitTiming::EarlierTrapDamage => "Stage 5 · Earlier trap damage only",
+                _ => "Stage 5 · Nutrient delay only",
+            },
+            _ => "Stage 3 results",
+        };
+        ui.heading(RichText::new(heading).color(TEAL));
+        match self.config.stage {
+            Stage::ShiftedSweep => {
+                ui.label(
+                    "First nutrient payouts: 3 ticks later. Trap damage increases 2 ticks earlier.",
+                );
+            }
+            Stage::IsolatedTiming => {
+                let timing_note = match self.config.isolated_timing {
+                    BaitTiming::EarlierTrapDamage => {
+                        "Higher trap damage starts 2 ticks earlier. Nutrient payouts use the original timing."
+                    }
+                    _ => {
+                        "First nutrient payouts occur 3 ticks later. Trap damage uses the original timing."
+                    }
+                };
+                ui.label(timing_note);
+            }
+            Stage::Validation => {
+                ui.label(match self.timing {
+                    BaitTiming::Original => "Original nutrient and trap timing.",
+                    BaitTiming::NutrientDelay => "First nutrient payouts occur 3 ticks later.",
+                    BaitTiming::EarlierTrapDamage => "Higher trap damage starts 2 ticks earlier.",
+                    BaitTiming::Shifted => "First nutrient payouts: 3 ticks later. Higher trap damage: 2 ticks earlier.",
+                });
+            }
+            _ => {}
+        }
+        ui.label(format!(
+            "{} pairs per setting  ·  Seeds {}–{}  ·  {} ticks per episode",
+            self.config.seeds,
+            seeds.start(),
+            seeds.end(),
+            self.config.ticks
+        ));
+        ui.label("Rates per 100 ticks alive. Deltas are M4 minus the timer.");
+        ui.add_space(6.0);
+        egui::Grid::new("sweep")
+            .striped(true)
+            .spacing([22.0, 8.0])
+            .show(ui, |ui| {
+                for label in [
+                    "Policy / dwell (ticks)",
+                    "Trap ticks",
+                    "Early departures",
+                    "Δ trap ticks",
+                    "Δ departures",
+                ] {
+                    ui.strong(label);
+                }
+                ui.end_row();
+                ui.strong("Reactive + M4");
+                ui.monospace(number(self.m4.trap / count));
+                ui.monospace(number(self.m4.early / count));
+                ui.label("—");
+                ui.label("—");
+                ui.end_row();
+                for (index, control) in self.controls.iter().enumerate() {
+                    ui.label(format!("Timer · {}", index + 1));
+                    ui.monospace(number(control.trap / count));
+                    ui.monospace(number(control.early / count));
+                    ui.monospace(signed((self.m4.trap - control.trap) / count));
+                    ui.monospace(signed((self.m4.early - control.early) / count));
+                    ui.end_row();
+                }
+            });
+    }
+}
+
+#[derive(Default)]
+struct ProbeCounts {
+    informative: usize,
+    food: usize,
+    stayed_on_food: usize,
+    traps: usize,
+    left_trap: usize,
+    net_energy: i32,
+}
+
+impl ProbeCounts {
+    fn record(&mut self, trial: &probing::Trial) {
+        self.informative += usize::from(trial.probed_informative());
+        if trial.food {
+            self.food += 1;
+            self.stayed_on_food += usize::from(trial.stayed);
+        } else {
+            self.traps += 1;
+            self.left_trap += usize::from(!trial.stayed);
+        }
+        self.net_energy += i32::from(trial.net_energy);
+    }
+
+    fn rates(&self) -> [f64; 5] {
+        let bouts = (self.food + self.traps) as f64;
+        let stay = 100.0 * self.stayed_on_food as f64 / self.food as f64;
+        let leave = 100.0 * self.left_trap as f64 / self.traps as f64;
+        [
+            100.0 * self.informative as f64 / bouts,
+            (stay + leave) / 2.0,
+            stay,
+            leave,
+            f64::from(self.net_energy) / bouts,
+        ]
+    }
+}
+
+struct ProbeStudy {
+    config: probing::Config,
+    means: [[f64; 5]; 3],
+}
+
+impl ProbeStudy {
+    fn run(config: probing::Config) -> Result<Self, &'static str> {
+        config.validate()?;
+        let mut counts: Vec<[ProbeCounts; 3]> = (0..config.seed_pairs)
+            .map(|_| std::array::from_fn(|_| ProbeCounts::default()))
+            .collect();
+        probing::run(config, |trial| {
+            let index = (trial.transfer_seed - config.first_transfer_seed) as usize;
+            let arm = match trial.arm {
+                probing::Arm::Active => 0,
+                probing::Arm::Replay => 1,
+                probing::Arm::M4 => 2,
+            };
+            counts[index][arm].record(&trial);
+        })?;
+        let mut means = [[0.0; 5]; 3];
+        for pair in counts {
+            for (total, arm) in means.iter_mut().zip(pair) {
+                for (value, rate) in total.iter_mut().zip(arm.rates()) {
+                    *value += rate;
+                }
+            }
+        }
+        for value in means.iter_mut().flatten() {
+            *value /= config.seed_pairs as f64;
+        }
+        Ok(Self { config, means })
+    }
+
+    fn show(&self, ui: &mut egui::Ui) {
+        ui.heading(RichText::new("Stage 7 · Active probing").color(TEAL));
+        ui.label(format!(
+            "{} seed pairs  ·  Transfer seeds {}–{}  ·  {} bouts per pair",
+            self.config.seed_pairs,
+            self.config.first_transfer_seed,
+            self.config.first_transfer_seed + (self.config.seed_pairs - 1) as u64,
+            probing::TRANSFER_BOUTS,
+        ));
+        ui.label("New positions. Learning is frozen, and decisions are scored before feedback.");
+        ui.add_space(10.0);
+        egui::Grid::new("active_probing")
+            .striped(true)
+            .spacing([22.0, 8.0])
+            .show(ui, |ui| {
+                for label in ["Mean per seed", "Active", "Yoked replay", "M4"] {
+                    ui.strong(label);
+                }
+                ui.end_row();
+                for (metric, label) in [
+                    "First probe at informative site (%)",
+                    "Balanced stay-or-leave accuracy (%)",
+                    "Stay given food (%)",
+                    "Leave given trap (%)",
+                    "Net energy per bout",
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    ui.label(label);
+                    for arm in self.means {
+                        ui.monospace(number(arm[metric]));
+                    }
+                    ui.end_row();
+                }
+            });
+        ui.small("Net energy includes the 2-unit probe cost.");
+    }
+}
+
+enum Results {
+    Pairwise(Study),
+    Sweep(Box<Sweep>),
+    Validation(Vec<Sweep>),
+    Probing(ProbeStudy),
+}
+
+impl Results {
+    fn run(config: Config) -> Result<Self, &'static str> {
+        match config.stage {
+            Stage::ActiveProbing => ProbeStudy::run(probing::Config {
+                first_transfer_seed: config.seed,
+                seed_pairs: config.seeds,
+            })
+            .map(Self::Probing),
+            Stage::Validation => BaitTiming::ALL
+                .into_iter()
+                .map(|timing| Sweep::run_at(config, timing))
+                .collect::<Result<Vec<_>, _>>()
+                .map(Self::Validation),
+            Stage::Sweep | Stage::ShiftedSweep | Stage::IsolatedTiming => {
+                Sweep::run(config).map(Box::new).map(Self::Sweep)
+            }
+            _ => Study::run(config).map(Self::Pairwise),
+        }
+    }
+}
+
+#[derive(Default)]
+struct App {
+    config: Config,
+    validation_timing: BaitTiming,
+    seed_input: String,
+    results: Option<Results>,
+    pending: Option<Receiver<Result<Results, &'static str>>>,
+    error: Option<&'static str>,
+    pair_index: usize,
+}
+
+impl App {
+    fn start(&mut self, ctx: &egui::Context) {
+        let Ok(seed) = self.seed_input.trim().parse::<u64>() else {
+            self.error = Some("The first seed must be a non-negative 64-bit integer.");
+            return;
+        };
+        let (tx, rx) = mpsc::channel();
+        let config = Config {
+            seed,
+            ..self.config
+        };
+        let ctx = ctx.clone();
+        self.pending = Some(rx);
+        self.error = None;
+        std::thread::spawn(move || {
+            let _ = tx.send(Results::run(config));
+            ctx.request_repaint();
+        });
+    }
+
+    fn poll(&mut self) {
+        let Some(pending) = &self.pending else { return };
+        match pending.try_recv() {
+            Ok(Ok(results)) => {
+                self.results = Some(results);
+                self.pair_index = 0;
+            }
+            Ok(Err(error)) => self.error = Some(error),
+            Err(TryRecvError::Disconnected) => self.error = Some("The run was interrupted."),
+            Err(TryRecvError::Empty) => return,
+        }
+        self.pending = None;
+    }
+}
+
+fn trap_share(episode: &Episode) -> f64 {
+    100.0 * episode.trap_ticks as f64 / episode.ticks_alive as f64
+}
+
+fn early_rate(episode: &Episode) -> f64 {
+    100.0 * episode.early_departures as f64 / episode.ticks_alive as f64
+}
+
+fn number(value: f64) -> String {
+    format!("{value:.2}")
+}
+
+fn signed(value: f64) -> String {
+    format!("{value:+.2}")
+}
+
+fn table_header(ui: &mut egui::Ui, first: &str, control: &str) {
+    for label in [first, control, "Reactive + M4", "Δ M4 − Control"] {
+        ui.strong(label);
+    }
+    ui.end_row();
+}
+
+impl eframe::App for App {
+    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.poll();
+        egui::CentralPanel::default().show(ctx, |ui| {
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                ui.heading(RichText::new("Delayed bait").size(32.0).color(INK));
+                ui.label("Paired experiments  ·  Embodied Mind");
+
+                ui.add_space(14.0);
+                ui.add_enabled_ui(self.pending.is_none(), |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::Reactive,
+                            "Stage 1 · Reactive",
+                        );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::FixedDwell,
+                            "Stage 2 · Fixed dwell",
+                        );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::Sweep,
+                            "Stage 3 · Dwell sweep",
+                        );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::ShiftedSweep,
+                            "Stage 4 · Shifted timing",
+                        );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::IsolatedTiming,
+                            "Stage 5 · Isolated timing",
+                        );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::Validation,
+                            "Stage 6 · New seeds",
+                        );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::ActiveProbing,
+                            "Stage 7 · Active probing",
+                        );
+                    });
+                    if self.config.stage == Stage::IsolatedTiming {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label("Timing condition");
+                            ui.selectable_value(
+                                &mut self.config.isolated_timing,
+                                BaitTiming::NutrientDelay,
+                                "Nutrient delay only",
+                            );
+                            ui.selectable_value(
+                                &mut self.config.isolated_timing,
+                                BaitTiming::EarlierTrapDamage,
+                                "Earlier trap damage only",
+                            );
+                        });
+                    }
+                });
+
+                ui.add_space(10.0);
+                ui.horizontal_wrapped(|ui| {
+                    let probing_stage = self.config.stage == Stage::ActiveProbing;
+                    ui.label(if probing_stage {
+                        "First transfer seed"
+                    } else {
+                        "First seed"
+                    });
+                    ui.add(egui::TextEdit::singleline(&mut self.seed_input).desired_width(145.0));
+                    ui.label("Pairs");
+                    ui.add(DragValue::new(&mut self.config.seeds).range(1..=1000));
+                    if !probing_stage {
+                        ui.label("Ticks");
+                        ui.add(DragValue::new(&mut self.config.ticks).range(1..=MAX_TICKS));
+                    }
+                    if ui
+                        .add_enabled(self.pending.is_none(), egui::Button::new("Run experiment"))
+                        .clicked()
+                    {
+                        self.start(ctx);
+                    }
+                    if self.pending.is_some() {
+                        ui.spinner();
+                        ui.label("Running paired episodes…");
+                    }
+                });
+                if let Some(error) = self.error {
+                    ui.colored_label(Color32::DARK_RED, error);
+                }
+
+                let Some(results) = &self.results else { return };
+                ui.add_space(14.0);
+                ui.separator();
+                let study = match results {
+                    Results::Pairwise(study) => study,
+                    Results::Probing(study) => {
+                        study.show(ui);
+                        return;
+                    }
+                    Results::Validation(sweeps) => {
+                        ui.horizontal_wrapped(|ui| {
+                            for (timing, name) in [
+                                (BaitTiming::Original, "Original timing"),
+                                (BaitTiming::NutrientDelay, "Nutrient delay only"),
+                                (BaitTiming::EarlierTrapDamage, "Earlier trap damage only"),
+                                (BaitTiming::Shifted, "Both shifts"),
+                            ] {
+                                ui.selectable_value(&mut self.validation_timing, timing, name);
+                            }
+                        });
+                        if let Some(sweep) = sweeps
+                            .iter()
+                            .find(|sweep| sweep.timing == self.validation_timing)
+                        {
+                            sweep.show(ui);
+                        }
+                        return;
+                    }
+                    Results::Sweep(sweep) => {
+                        sweep.show(ui);
+                        return;
+                    }
+                };
+                let (title, control) = if study.config.stage == Stage::FixedDwell {
+                    ("Stage 2 results", "Fixed dwell")
+                } else {
+                    ("Stage 1 results", "Reactive")
+                };
+                ui.heading(RichText::new(title).color(TEAL));
+                if study.config.stage == Stage::FixedDwell {
+                    ui.label(format!(
+                        "The fixed-dwell control leaves after {FIXED_DWELL_TICKS} contact ticks."
+                    ));
+                }
+                ui.label(format!(
+                    "{} pairs  ·  Seeds {}–{}  ·  {} ticks per episode",
+                    study.rows.len(),
+                    study.config.seed,
+                    study.rows.last().unwrap().seed,
+                    study.config.ticks
+                ));
+                ui.add_space(6.0);
+                egui::Grid::new("study")
+                    .striped(true)
+                    .spacing([22.0, 8.0])
+                    .show(ui, |ui| {
+                        table_header(ui, "Mean per seed", control);
+                        let metrics = [
+                            (
+                                "Trap ticks per 100 ticks alive",
+                                study.means(|r| &r.pair, trap_share),
+                            ),
+                            (
+                                "Early nutrient departures per 100 ticks alive",
+                                study.means(|r| &r.pair, early_rate),
+                            ),
+                            (
+                                "Ticks alive",
+                                study.means(|r| &r.pair, |e| e.ticks_alive as f64),
+                            ),
+                            (
+                                "Total trap ticks",
+                                study.means(|r| &r.pair, |e| e.trap_ticks as f64),
+                            ),
+                            (
+                                "Trap ticks per 100 matched-window ticks",
+                                study.means(|r| &r.common, trap_share),
+                            ),
+                        ];
+                        for (label, (a, b)) in metrics {
+                            ui.label(label);
+                            ui.monospace(number(a));
+                            ui.monospace(number(b));
+                            ui.monospace(signed(b - a));
+                            ui.end_row();
+                        }
+                    });
+                ui.small("The matched window ends at the shorter time alive in each pair.");
+
+                ui.add_space(18.0);
+                ui.separator();
+                ui.horizontal(|ui| {
+                    ui.heading(RichText::new("Inspect pair").color(TEAL));
+                    ui.label("Pair");
+                    let mut pair_number = self.pair_index + 1;
+                    if ui
+                        .add(DragValue::new(&mut pair_number).range(1..=study.rows.len()))
+                        .changed()
+                    {
+                        self.pair_index = pair_number - 1;
+                    }
+                    ui.label(format!("Seed {}", study.rows[self.pair_index].seed));
+                });
+                let row = &study.rows[self.pair_index];
+                egui::Grid::new("pair")
+                    .striped(true)
+                    .spacing([22.0, 8.0])
+                    .show(ui, |ui| {
+                        table_header(ui, "Counts per episode", control);
+                        let a = &row.pair.reactive;
+                        let b = &row.pair.reactive_m4;
+                        for (label, a, b) in [
+                            ("Ticks alive", a.ticks_alive, b.ticks_alive),
+                            ("Trap ticks", a.trap_ticks, b.trap_ticks),
+                            (
+                                "Nutrient encounters",
+                                a.nutrient_encounters,
+                                b.nutrient_encounters,
+                            ),
+                            (
+                                "Departures before the first nutrient payout",
+                                a.early_departures,
+                                b.early_departures,
+                            ),
+                            (
+                                "Censored nutrient encounters",
+                                a.censored_nutrient_encounters,
+                                b.censored_nutrient_encounters,
+                            ),
+                        ] {
+                            ui.label(label);
+                            ui.monospace(a.to_string());
+                            ui.monospace(b.to_string());
+                            ui.monospace(format!("{:+}", b as i64 - a as i64));
+                            ui.end_row();
+                        }
+                    });
+            });
+        });
+    }
+}
+
+fn main() -> eframe::Result {
+    eframe::run_native(
+        "Embodied Mind · Delayed bait",
+        eframe::NativeOptions {
+            viewport: egui::ViewportBuilder::default()
+                .with_inner_size([840.0, 700.0])
+                .with_min_inner_size([640.0, 440.0]),
+            ..Default::default()
+        },
+        Box::new(|context| {
+            context.egui_ctx.set_visuals(egui::Visuals::light());
+            let mut app = App {
+                seed_input: Config::default().seed.to_string(),
+                ..App::default()
+            };
+            app.start(&context.egui_ctx);
+            Ok(Box::new(app))
+        }),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use embodied_mind_rust::{VALIDATION_FIRST_SEED, VALIDATION_SEEDS};
+
+    fn original_config(stage: Stage) -> Config {
+        Config {
+            stage,
+            seed: 2000,
+            ..Config::default()
+        }
+    }
+
+    #[test]
+    fn desktop_probing_summary_matches_the_archived_transfer_run() {
+        let Results::Probing(study) = Results::run(Config::default()).unwrap() else {
+            panic!("expected the active probing study");
+        };
+        assert_eq!(
+            study.means.map(|arm| number(arm[0])),
+            ["100.00", "98.73", "50.00"]
+        );
+        assert_eq!(
+            study.means.map(|arm| number(arm[1])),
+            ["87.45", "51.52", "50.00"]
+        );
+    }
+
+    #[test]
+    fn desktop_default_loads_all_four_new_seed_conditions() {
+        let Results::Validation(sweeps) = Results::run(Config {
+            stage: Stage::Validation,
+            seed: VALIDATION_FIRST_SEED,
+            seeds: VALIDATION_SEEDS,
+            ..Config::default()
+        })
+        .unwrap() else {
+            panic!("expected the new-seed validation");
+        };
+        assert_eq!(sweeps.len(), BaitTiming::ALL.len());
+        for (sweep, (timing, trap, early)) in sweeps.iter().zip([
+            (BaitTiming::Original, "23.16", "1.95"),
+            (BaitTiming::NutrientDelay, "22.88", "3.92"),
+            (BaitTiming::EarlierTrapDamage, "19.25", "2.05"),
+            (BaitTiming::Shifted, "19.04", "4.12"),
+        ]) {
+            assert_eq!(sweep.timing, timing);
+            assert_eq!(sweep.config.seeds().unwrap(), 3000..=3511);
+            assert_eq!(sweep.controls.len(), 13);
+            let count = sweep.config.seeds as f64;
+            assert_eq!(number(sweep.m4.trap / count), trap);
+            assert_eq!(number(sweep.m4.early / count), early);
+        }
+    }
+
+    #[test]
+    fn desktop_reproduces_both_stage_five_sweeps() {
+        for (timing, expected) in [
+            (
+                BaitTiming::NutrientDelay,
+                ["22.87", "3.99", "23.89", "3.99"],
+            ),
+            (
+                BaitTiming::EarlierTrapDamage,
+                ["19.25", "2.11", "25.64", "2.42"],
+            ),
+        ] {
+            let sweep = Sweep::run(Config {
+                isolated_timing: timing,
+                ..original_config(Stage::IsolatedTiming)
+            })
+            .unwrap();
+            let count = sweep.config.seeds as f64;
+            let six_ticks = &sweep.controls[FIXED_DWELL_TICKS - 1];
+            assert_eq!(
+                [
+                    number(sweep.m4.trap / count),
+                    number(sweep.m4.early / count),
+                    number(six_ticks.trap / count),
+                    number(six_ticks.early / count),
+                ],
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn desktop_reproduces_stage_four() {
+        let sweep = Sweep::run(original_config(Stage::ShiftedSweep)).unwrap();
+        let count = sweep.config.seeds as f64;
+        assert_eq!(number(sweep.m4.trap / count), "19.19");
+        assert_eq!(number(sweep.m4.early / count), "4.16");
+        let six_ticks = &sweep.controls[FIXED_DWELL_TICKS - 1];
+        assert_eq!(number(six_ticks.trap / count), "25.97");
+        assert_eq!(number(six_ticks.early / count), "3.81");
+    }
+
+    #[test]
+    fn desktop_sweep_includes_the_archived_six_tick_control() {
+        let sweep = Sweep::run(original_config(Stage::Sweep)).unwrap();
+        assert_eq!(sweep.controls.len(), 13);
+        let control = &sweep.controls[FIXED_DWELL_TICKS - 1];
+        let count = sweep.config.seeds as f64;
+        assert_eq!(number(control.trap / count), "23.78");
+        assert_eq!(number(control.early / count), "2.49");
+        assert_eq!(number(sweep.m4.trap / count), "23.20");
+        assert_eq!(number(sweep.m4.early / count), "2.02");
+    }
+
+    #[test]
+    fn desktop_reproduces_stage_two() {
+        let study = Study::run(original_config(Stage::FixedDwell)).unwrap();
+        let (control, m4) = study.means(|row| &row.pair, trap_share);
+        assert_eq!(study.rows.len(), 512);
+        assert_eq!(number(control), "23.78");
+        assert_eq!(number(m4), "23.20");
+        let (control, m4) = study.means(|row| &row.pair, early_rate);
+        assert_eq!(number(control), "2.49");
+        assert_eq!(number(m4), "2.02");
+    }
+
+    #[test]
+    fn desktop_reproduces_stage_one() {
+        let study = Study::run(original_config(Stage::Reactive)).unwrap();
+        let (reactive, m4) = study.means(|row| &row.pair, trap_share);
+        assert_eq!(study.rows.len(), 512);
+        assert_eq!(number(reactive), "70.21");
+        assert_eq!(number(m4), "23.20");
+        assert!(
+            study.rows.iter().all(|row| {
+                row.common.reactive.ticks_alive == row.common.reactive_m4.ticks_alive
+            })
+        );
+    }
+}

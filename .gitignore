@@ -1,0 +1,11 @@
+# Cargo builds and local desktop bundles
+/target/
+
+# Local environment and operating system files
+.env
+.env.*
+.DS_Store
+
+# Default CSV export names at the project root. Archived runs live in experiments/.
+/pairs.csv
+/trials.csv
