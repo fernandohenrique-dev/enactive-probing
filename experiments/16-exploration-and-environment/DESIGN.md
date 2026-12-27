@@ -1,6 +1,6 @@
 # Stage 16 · Did exploration or the environment drive the decline?
 
-**Draft v0.1 · Awaiting written approval.** This document proposes the experiment and its decision rules. No implementation, fixture, seed assignment, training, collection or analysis of Stage 16 is authorized. Record approval and any amendments here first.
+**Approved v1.0 · Written approval recorded before implementation or collection.** The project owner approved the design in f0738f2 with the attribution correction below. This approval covers Stage 16 only. Any scientific change requires renewed written approval.
 
 ## Decision for review
 
@@ -95,6 +95,16 @@ These are causes of crossing a specified threshold under particular intervention
 
 **Separate payment from displaced opportunities.** For each available scheduled window also replay the schedule with the physical surcharge waived, while keeping the original posted price, token use, evidence rule and schedule. Debit the base normally and recompute cap spill. Verify identical physical probes and settlements while both versions live. Report how often waiving fees alone removes decline, how often suppressing redirects is also needed, and their disagreement with arithmetic add-back. At price zero the fee intervention must be identical. Redirects can still change sampled outcomes at zero price.
 
+**Approved correction · Separate three mechanisms.** Keep 1010 as a schedule-dependent pattern. It alone cannot distinguish a direct fee from the consequences of acting differently. For each mapping also record the fee-waived scheduled outcome (RW or SW). Compare end reserves on the same complete prefix with positive values denoting reserve lost.
+
+| Question | Controlled reserve contrast |
+| --- | --- |
+| What changed with the environment? | S0 − R0 under ordinary action, SW − RW under the waived schedule and S1 − R1 under the paid schedule |
+| What did the fee itself cost? | RW − R1 and SW − S1, holding the schedule and mapping fixed |
+| What changed through the action itself, including displaced probes and subsequent evidence? | R0 − RW and S0 − SW at zero incremental fee |
+
+Record signed effects and threshold crossings separately. Check the identity S0 − R1 = (S0 − R0) + (R0 − RW) + (RW − R1) on complete copies and show the alternative ordering through S1. Report interactions, protection, mixed effects and truncations. A controlled contrast is specific to that intervention and prefix. No observed difference, classification, replay, or policy advantage automatically identifies a cause. The two-class sensor check remains as specified. It cannot establish that the agent represents all three mechanisms independently.
+
 **Score the sensor before the next action.** Use only the actual A reversal history at b+12 to predict the two clean patterns. Score code 0 as schedule-dependent and code 2 as reversal-dependent. Code 1 earns half credit for either class. Balanced accuracy is the unweighted average of both class means. Compare against the exact expected score of shuffled assignments on those same histories using the enumeration in section 5, independent of token availability. If the true code abstains on a tie, still enumerate the shuffled possibilities. Include living complete cases with zero tokens for this sensor check and mark them unavailable for decisions. Report confusion counts, abstentions, coverage and conditional accuracy. Separately show free and paid results, both directions, and the subset with at least two examples of each action. No sensor threshold fitting or post hoc reversal of the labels.
 
 The two clean classes are conditional diagnostic populations. Each must cover at least **1% of the 131,072 assigned prefixes and 64 of 128 panels** for a two-source claim. Report an all-prefix signed score as well, giving +1 for correct, −1 for incorrect and zero for abstention, other patterns, truncation or death. Never recode ambiguous histories as environmental deterioration.
@@ -149,8 +159,8 @@ Prespecify the following negative readings. If the primary interval crosses zero
 
 ## 8. Allocation, precision and audit
 
-- Propose **128 independent panels**. Practice roots 400000–432767 and held-out roots 440000–472767, consecutive blocks of 256 per panel. Balance eight repetitions of the 32 practice cells per panel. Hold out 64 roots per direction × polarity cell per panel, hence 16,384 per physical direction. Every test root supplies all eight contexts, so each arm contributes 262,144 lives. All policies use identical practice assignments where applicable and identical evaluation worlds. These ranges are reservations on paper only.
-- Propose SplitMix64 assignment keys 1700000 + panel and 1800000 + panel for practice and evaluation. Preserve the inherited world, boundary, schedule, tie, command and training streams on new roots. Reserve a separate shuffle namespace with tag `0x1601_0000_0000_0000` XOR (root shifted left 12 bits) XOR (bout − 1). Use rejection-sampled Fisher–Yates on indices 0–11. Do not consume any physical draw for the shuffle. Verify disjointness against prior stages and all active namespaces on off-sample fixtures after approval.
+- Use **128 independent panels**. Practice roots 400000–432767 and held-out roots 440000–472767, consecutive blocks of 256 per panel. Balance eight repetitions of the 32 practice cells per panel. Hold out 64 roots per direction × polarity cell per panel, hence 16,384 per physical direction. Every test root supplies all eight contexts, so each arm contributes 262,144 lives. All policies use identical practice assignments where applicable and identical evaluation worlds. These ranges are fixed by approval.
+- Use SplitMix64 assignment keys 1700000 + panel and 1800000 + panel for practice and evaluation. Preserve the inherited world, boundary, schedule, tie, command and training streams on new roots. Reserve a separate shuffle namespace with tag `0x1601_0000_0000_0000` XOR (root shifted left 12 bits) XOR (bout − 1). Use rejection-sampled Fisher–Yates on indices 0–11. Do not consume any physical draw for the shuffle. Verify disjointness against prior stages and all active namespaces on off-sample fixtures after approval.
 - Average within each panel with equal weight across roots and assigned contexts. Resample 128 whole panels with replacement for 10,000 draws, PCG64 seed 162016 and linear percentile interpolation. Keep every paired arm, branch, price, reserve, direction, checkpoint and evaluator copy together. Compute matches within panel before resampling. Recompute ratios and class means by pooling selected numerators and denominators in each draw, then equally weight the two classes. A zero denominator makes that interval inconclusive. Intervals are pointwise within the fixed sequence. No individual-bout bootstrap, adaptive sample size, optional stopping or threshold selection.
 - For planning, between-panel standard deviations of 5 and 10 pp give approximate 95% half-widths of 0.87 and 1.73 pp for mean contrasts. Clean-class prevalence and ratio precision remain unknown. A missing class or weak support is scientifically informative.
 - After written approval and before training, require off-sample tests of 144 rows, unchanged memory allocation, exact T/N/G bridge, threshold and tie examples, missing-action handling, cap spill, debit and settlement death, zero-price identity, permutation frequencies against exhaustive tiny cases, equal assignment probabilities, no use of current or future feedback, and independence of shuffle and world streams. Verify that a sham with the old mapping held fixed reproduces the corresponding unchanged trajectory and that all-follow schedules reproduce the suppression arm. Confirm no evaluator path mutates a main life.
@@ -159,11 +169,11 @@ Prespecify the following negative readings. If the primary interval crosses zero
 
 ## Approval boundary
 
-Please review four choices together.
+The following four choices were approved together.
 
 1. Replace the three trajectory labels with comparative return on redirected versus ordinary probes, retaining one 144-row table and explicitly pooling ambiguous histories.
 2. Use the paired schedule × mapping interventions and a separate fee waiver to check sources of loss. Retain mixed, truncated and unidentified cases.
 3. Use A versus trained shuffled P as the primary comparison, with frozen Aπ, fee-only C, T, N and simple policies as safeguards. Require matched decision value before claiming useful attribution.
 4. Keep 128 new panels, the +2-point lifetime target, the support and branch safeguards, and all assigned lives including every collapse.
 
-**Awaiting written approval.** No Stage 16 implementation, data collection or run has begun. Approval of this document would authorize only the protocol recorded here.
+**Written approval and binding clarification.** Preserve 144 states and 288 state–action entries (two choices per state), 128 panels, 32,768 fresh held-out roots and the separate 32,768 practice roots. Use paired whole-life A minus P as primary. Its two-sided 95% interval must lie entirely above +2 percentage points. Keep every assigned root including every collapse in all overall denominators. Implementation and collection may begin only after this approval is committed to the repository.

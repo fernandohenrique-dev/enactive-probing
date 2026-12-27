@@ -6,7 +6,7 @@ Enactive Probing is an independent research project built in deterministic Rust.
 
 **Stage 15 update** · [Changing reserve history changed the decision. Did it improve survival?](experiments/15-reserve-trajectory/NOTES.md)
 
-**Progress** · [Stages 10–14 inspection](reviews/stages-10-14/README.md) · [15 completed stages](#research-record) · [Stage 16 proposal](experiments/16-exploration-and-environment/DESIGN.md) · [Run it locally](#run-it-locally)
+**Progress** · [Stages 10–14 inspection](reviews/stages-10-14/README.md) · [15 completed stages](#research-record) · [Approved Stage 16 design](experiments/16-exploration-and-environment/DESIGN.md) · [Run it locally](#run-it-locally)
 
 ## The task
 
@@ -168,7 +168,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 13 | [Balancing command experience under a fixed probe budget](experiments/13-command-coverage/NOTES.md) · [Tables](experiments/13-command-coverage/README.md) |
 | 14 | [Can the learner tell when exploration is worth its cost?](experiments/14-exploration-and-viability/NOTES.md) · [Tables](experiments/14-exploration-and-viability/README.md) |
 | 15 | [Does the path to the same reserve change when exploration pays?](experiments/15-reserve-trajectory/NOTES.md) · [Tables](experiments/15-reserve-trajectory/README.md) · [Approved design](experiments/15-reserve-trajectory/DESIGN.md) |
-| 16 | [Did exploration or the environment drive the decline?](experiments/16-exploration-and-environment/DESIGN.md) · Draft awaiting written approval |
+| 16 | [Did exploration or the environment drive the decline?](experiments/16-exploration-and-environment/DESIGN.md) · Approved for implementation |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.
 
