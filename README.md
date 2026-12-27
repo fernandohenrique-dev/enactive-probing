@@ -1,12 +1,25 @@
 # Enactive Probing
 
-**Can an agent learn where to look and still miss what the signal means?** In Stage 12, a passive observer chose the informative site **99.92%** of the time. When tested at that site with both probe commands equally represented, it made the right stay-or-leave decision only **50.00%** of the time. The active learner reached **77.98%** on the same test. [Stage 12 results](experiments/12-command-and-pulse/README.md)
+**When the world changes without warning, can an agent afford to keep checking the alternative?**
 
-Enactive Probing is an independent research project built in deterministic Rust. It takes inspiration from *The Embodied Mind* by Francisco Varela, Evan Thompson and Eleanor Rosch. The experiments use a small tabular learner to study how an agent's actions shape the evidence it encounters and how it adapts when a previously useful rule changes.
+An agent has two places to look for food. One responds to its actions. The other can look just as promising by chance. Checking the other site might reveal that the rule has changed, but the probe can cost the agent its last unit of energy.
 
-**Stage 16 update** · [Can the agent distinguish a change in its environment from the consequences of exploring?](experiments/16-exploration-and-environment/NOTES.md)
+Enactive Probing is an independent research project inspired by *The Embodied Mind* by Francisco Varela, Evan Thompson and Eleanor Rosch. The experiments run in deterministic Rust, using seeded simulations and small tabular learners. They require no language model or external service.
 
-**Progress** · [Stages 10–14 inspection](reviews/stages-10-14/README.md) · [16 completed stages](#research-record) · [Stage 17 proposal](experiments/17-preserving-alternative-experience/DESIGN.md) · [Run it locally](#run-it-locally)
+[16 completed stages](#research-record) · [Stage 16 report](experiments/16-exploration-and-environment/NOTES.md) · [Stage 17 proposal](experiments/17-preserving-alternative-experience/DESIGN.md) · [Run it locally](#run-it-locally) · [Stages 10–14 review](reviews/stages-10-14/README.md)
+
+## Latest result · Did tracking the returns from exploration help survival?
+
+**Stage 16 missed its survival target.** During a decline, the learner compared returns from deliberate detours with returns from ordinary probes. A control shuffled which returns went with which action when computing that comparison. Both policies had 144 timing states and could redirect up to 64 of 4,096 probes.
+
+| Policy | Mean bouts alive | Mean lifetime (% of horizon) | Alive at the end |
+| --- | ---: | ---: | ---: |
+| A · Correctly paired returns | 1,932.05 | 47.169% | 44.722% |
+| P · Shuffled returns | 1,958.84 | 47.823% | 45.375% |
+
+The paired difference **A − P was −0.654 percentage points** of the 4,096-bout horizon. The 95% interval **[−1.623, +0.321]** includes zero. The study required the entire interval to exceed +2 points. A smaller benefit or disadvantage remains possible.
+
+Each policy faced **32,768 fresh starting histories × 8 conditions = 262,144 lives**. Every collapse counted. The interval resamples 128 paired panels, keeping related lives together. [Results](experiments/16-exploration-and-environment/README.md) · [Intervals](experiments/16-exploration-and-environment/intervals.csv) · [Verification](experiments/16-exploration-and-environment/AUDIT.md)
 
 ## The task
 
@@ -14,7 +27,7 @@ An agent encounters two sites, A and B. It chooses one site and issues one of tw
 
 At one site, interpreting the pulse depends on the command. For example, under one mapping, a pulse of 1 after a left probe suggests food. The same pulse after a right probe suggests a trap. Noise flips the pulse one time in eight on average. At the other site, a hidden random command replaces the agent's command in the response rule.
 
-After the initial learning period, we can change which site responds to the agent's command. We compare two continuations from the same learned state. In **reversal**, control moves to the other site. In **sham**, control stays where it was. We freeze learning and test on new layouts so the test itself cannot teach the answer.
+After the initial learning period, we can change which site responds to the agent's command. We compare two continuations from the same learned state. In **reversal**, control moves to the other site. In **sham**, control stays where it was. In transfer tests, we read decisions on new layouts without updating the learner. During a live episode, the agent can still learn from each probe.
 
 ## What changed across experiments
 
@@ -24,7 +37,7 @@ After the initial learning period, we can change which site responds to the agen
 
 ## Stage 12 results
 
-Each row uses the same donor's observations. The first test lets the learner choose where to probe. The second tests both commands equally at the newly informative site after reversal. Balanced accuracy gives equal weight to staying with food and leaving a trap.
+**Choosing the right site and interpreting its signal came apart.** Replay chose the informative site 99.92% of the time and scored 50.00% on the balanced decision test. Each row uses the same donor's observations. The first test lets the learner choose where to probe. The second tests both commands equally at the newly informative site after reversal. Balanced accuracy gives equal weight to staying with food and leaving a trap.
 
 | Learning history | Chose informative site | Matched decision accuracy |
 | --- | ---: | ---: |
@@ -66,17 +79,21 @@ We kept the 144-state budget and replaced one input with the change in reserve o
 
 In exploratory comparisons, changing only the history input from deterioration to recovery changed the action in **54.24%** of supported decisions. Yet the trajectory policy averaged 1,726 bouts alive, compared with 1,832 for the original Stage 14 rule and 1,980 for greedy on the same new roots. Against greedy it gained 1.30 lifetime points after reversal and lost 13.71 in sham. [Interpretation and limits](experiments/15-reserve-trajectory/NOTES.md) · [Full results](experiments/15-reserve-trajectory/README.md)
 
-## Stage 16 · When did exploration contribute to the decline?
+## Stage 16 · What could the learner compare?
 
-We kept 144 timing states and compared the returns of exploratory and ordinary probes during a decline. A control shuffled their correspondence while preserving settlements and charges at each lookup. Across 32,768 new roots in eight contexts, the correctly paired learner averaged 1,932 bouts alive and the shuffled learner averaged 1,959. **The difference was −0.654 lifetime points** (paired 95% interval −1.623 to +0.321). The approved target required the entire interval above +2. All collapses counted.
+To investigate the [survival result](experiments/16-exploration-and-environment/NOTES.md), the evaluator changed the mapping, waived exploration fees and suppressed redirects in separate copies of the same histories. In 63,576 selected windows after the hidden boundary, decline tracked the mapping under both schedules. In **58,247** of those windows, the agent followed its ordinary choice every time.
 
-The evaluator separately changed the mapping, waived fees and suppressed redirects. It found 63,576 prefixes where deterioration tracked the mapping under both schedules. The learner had used only ordinary probes in 58,247 of those windows, leaving it without a recent alternative to compare. The complementary schedule-dependent pattern occurred in 1,298 prefixes, 13 short of the minimum. The study leaves the learner's ability to distinguish these sources unresolved. [Interpretation and limits](experiments/16-exploration-and-environment/NOTES.md) · [Complete results](experiments/16-exploration-and-environment/README.md)
+That left no deliberate redirect to compare with ordinary probes. **An ordinary choice can still move to the other site.** These windows alone cannot tell us whether the agent had sampled both sites before the change or whether another probe would have helped. Only 1,298 windows met the complementary schedule-dependent criterion, 13 short of the required minimum. The learner's ability to distinguish causes remains unresolved. [Breakdown](experiments/16-exploration-and-environment/breakdown.csv) · [Protocol](experiments/16-exploration-and-environment/DESIGN.md)
+
+## Stage 17 · Can the agent keep a useful comparison available?
+
+**Proposed, awaiting written approval.** The [draft design](experiments/17-preserving-alternative-experience/DESIGN.md) replaces one input while keeping 144 timing states. Instead of using a threshold on cumulative visits to the alternative, the timing rule would check whether it visited that site in the last 11 completed probes. That tells it when an ordinary choice would leave the next 12-probe window without a sample from the other site.
+
+The proposal tests whether the learner keeps both sites in recent experience before an unannounced change, distinguishes reversal from sham 48 bouts later before seeing the next pulse, and preserves survival in both conditions. No Stage 17 results exist yet.
 
 ### A question for the ARC-AGI community
 
-These experiments measure adaptation in a two-site environment. Their percentages refer to decisions in this task. The connection to ARC-AGI is a research question about generalization from limited experience.
-
-**What transfer test would distinguish an agent that learned a reusable action–response rule from one that memorized the command–pulse combinations it encountered?** The current learner stores counts for each combination, making it a concrete baseline for that discussion.
+**What transfer test would distinguish a learner that maintains a useful comparison from one that simply checks the other site on a timer?** The percentages here measure behavior in this two-site arena. The connection to ARC-AGI is a shared question about generalization from limited experience. This project has no ARC-AGI benchmark score.
 
 ## Run it locally
 
@@ -97,6 +114,14 @@ cargo run --locked --release --features desktop --bin embodied-mind-ui
 ```
 
 The app opens on Stage 9. Select **Stage 16 · Exploration and environment** and **View archived study** to compare survival curves by condition and see the primary paired interval. Stages 14 and 15 also use archived studies. Select **Stage 13 · Command coverage** and **Run experiment** to recompute reversal and sham totals. Expand the scheduled changes to see which choices actually changed. Stage 12 compares command histories. Stage 11 displays alarm, deadline and random probe counts. Stage 10 shows the reversal and sham trajectories.
+
+### Check the headline result
+
+With Python 3 and NumPy, recompute the paired estimate and its interval directly from the archived life records. This checks the published numbers without retraining a policy.
+
+```sh
+python3 experiments/16-exploration-and-environment/check_primary.py
+```
 
 ### Recreate the latest report
 

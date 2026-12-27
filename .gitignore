@@ -1,12 +1,32 @@
 # Cargo builds and local desktop bundles
 /target/
 
-# Local environment and operating system files
+# Local settings and credentials
 .env
 .env.*
-.DS_Store
+.netrc
+credentials.json
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa
+id_ed25519
 
-# Default CSV export names at the project root. Archived runs live in experiments/.
+# Operating system, editor and Python analysis files
+.DS_Store
+._*
+.idea/
+.vscode/
+*.code-workspace
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local exports only. Keep the published pilots and experiments/ tracked.
+/pares.csv
+/target-report*.md
 /pairs.csv
 /trials.csv
 /acquisition.csv
