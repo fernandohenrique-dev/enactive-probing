@@ -1,6 +1,6 @@
 # Stage 15 · Does the path to the same reserve change when exploration pays?
 
-**Draft v0.1 · Awaiting written approval.** This is a proposal for review. No Stage 15 implementation, fixtures, training, collection or analysis have begun. All new thresholds, allocations and conventions below are proposed before data collection. Record written approval and any amendments here before starting.
+**Approved v1.0 · Written approval received before implementation.** The project owner approved the full design and all four proposed points in draft 4f342c8, authorizing implementation and execution. No changes to the scientific protocol.
 
 ## The decision
 
@@ -106,7 +106,7 @@ A declining balance can result from expenses, noise, poor command interpretation
 
 ## Decisions fixed before collection
 
-All bounds refer to paired two-sided 95% percentile intervals, using unrounded values. Percentage points refer to the relevant horizon. These are proposed decision margins, not predictions.
+All bounds refer to paired two-sided 95% percentile intervals, using unrounded values. Percentage points refer to the relevant horizon. These are decision margins.
 
 | Order | Permitted conclusion | Required checks |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ For each arm report survival curves, end survival, average reserve over the full
 
 ## Allocation, reproducibility and audit
 
-- Propose 128 independent panels. Assign 256 consecutive practice roots per panel from 300000–332767 and 256 consecutive held-out roots per panel from 340000–372767. No draws or assignments before approval. Training balances eight copies of the 32 Stage 14 cells. Each test panel has 64 roots per direction-by-polarity cell. All policies share each panel’s allocation and exogenous draws. Each arm has 262,144 evaluation lives and T has 524,288 assigned diagnostic positions.
+- Use 128 independent panels. Assign 256 consecutive practice roots per panel from 300000–332767 and 256 consecutive held-out roots per panel from 340000–372767. No draws or assignments before approval. Training balances eight copies of the 32 Stage 14 cells. Each test panel has 64 roots per direction-by-polarity cell. All policies share each panel’s allocation and exogenous draws. Each arm has 262,144 evaluation lives and T has 524,288 assigned diagnostic positions.
 - Use disjoint SplitMix64 assignment keys 1500000 + panel for practice and 1600000 + panel for evaluation. Preserve the Stage 14 world, schedule, switch and command stream conventions on the new roots. Pair training randomness by root and bout across learned arms. Validate disjoint seed namespaces, held-out root separation and stage independence on off-sample fixtures before training.
 - Average equally across offsets, prices, reserves and branches within panel. Use 10,000 whole-panel bootstrap draws with PCG64 seed 152016 and linear interpolation. Keep every comparison and future together. Perform exact grouping within panel before resampling. For supported-pair ratios sum numerators and denominators across selected panels before division. Use pointwise intervals and the fixed sequence above. At controller standard deviations of 5 and 10 pp the approximate 95% half-widths are 0.87 and 1.73 pp. Real support and precision are unknown. No optional stopping or post-run tuning.
 - Archive the approved revision, assignments, table values, action counts, occupancy, paired lives, deaths, schedules, natural diagnostic snapshots, complete 12-step energy ledgers for every eligible diagnostic window, matching keys, support counts, F/X/M outcomes and per-panel estimates. Record every ineligible position and reason. Include full traces for the lowest root in each direction **in every panel**. Shard compressed outputs and check available space before collection. Verify hashes, exact lifetime identities, temporal alignment, all denominators and the ability to regenerate the tables.
@@ -130,4 +130,4 @@ For each arm report survival curves, end survival, average reserve over the full
 
 ## Approval boundary
 
-The principal choice is whether to trade the current timing inputs for a three-level summary of recent reserve change while keeping capacity fixed. Results would concern the use of that supplied summary. No Stage 15 code, fixture, seed use or execution is authorized by this document.
+The approval covers (1) replacing inputs within the fixed 144-state budget with L, B, T and N comparisons, (2) the 12-bout history and ±12 margins, (3) the equal-reserve assays, exact exchange and F/X/M futures, and (4) the allocation, support requirements and ordered decision rules above. Keep every assigned seed, including every collapse, in the overall denominators. This approval applies to Stage 15 only. Record any scientific amendment for fresh written approval before proceeding.

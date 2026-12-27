@@ -6,7 +6,7 @@ Enactive Probing is an independent research project built in deterministic Rust.
 
 **Stage 14 update** · [Can an agent learn when exploration is worth its energy cost?](experiments/14-exploration-and-viability/NOTES.md)
 
-**Progress** · [Stages 10–14 inspection](reviews/stages-10-14/README.md) · [14 completed stages](#research-record) · [Stage 15 proposal](experiments/15-reserve-trajectory/DESIGN.md) · [Run it locally](#run-it-locally)
+**Progress** · [Stages 10–14 inspection](reviews/stages-10-14/README.md) · [14 completed stages](#research-record) · [Approved Stage 15 design](experiments/15-reserve-trajectory/DESIGN.md) · [Run it locally](#run-it-locally)
 
 ## The task
 
@@ -158,7 +158,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 12 | [Using the probe command to interpret the pulse](experiments/12-command-and-pulse/README.md) · [Approved design](experiments/12-command-and-pulse/DESIGN.md) · [Interpretation and reproduction](experiments/12-command-and-pulse/NOTES.md) |
 | 13 | [Balancing command experience under a fixed probe budget](experiments/13-command-coverage/NOTES.md) · [Tables](experiments/13-command-coverage/README.md) |
 | 14 | [Can the learner tell when exploration is worth its cost?](experiments/14-exploration-and-viability/NOTES.md) · [Tables](experiments/14-exploration-and-viability/README.md) |
-| 15 | [Does the path to the same reserve change when exploration pays?](experiments/15-reserve-trajectory/DESIGN.md) · Draft awaiting written approval |
+| 15 | [Does the path to the same reserve change when exploration pays?](experiments/15-reserve-trajectory/DESIGN.md) · Approved for implementation |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.
 
