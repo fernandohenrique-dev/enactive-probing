@@ -31,6 +31,7 @@ enum Stage {
     Coverage,
     Viability,
     Trajectory,
+    Attribution,
 }
 
 #[derive(Clone, Copy)]
@@ -844,27 +845,33 @@ impl CoverageStudy {
 
 // Read the verified archive without silently launching a new training cohort.
 struct ViabilityView {
-    trajectory: bool,
+    stage: Stage,
     rows: Vec<Vec<f64>>,
     context: usize,
     compare: usize,
 }
 
 impl ViabilityView {
-    fn interval(name: &str) -> [f64; 3] {
-        let intervals = include_str!("../../experiments/15-reserve-trajectory/intervals.csv");
+    fn interval(stage: Stage, name: &str) -> [f64; 3] {
+        let intervals = if stage == Stage::Attribution {
+            include_str!("../../experiments/16-exploration-and-environment/intervals.csv")
+        } else {
+            include_str!("../../experiments/15-reserve-trajectory/intervals.csv")
+        };
         let mut row = intervals
             .lines()
             .filter_map(|line| line.split_once(','))
             .find(|(key, _)| *key == name)
-            .expect("archived Stage 15 estimate")
+            .expect("archived estimate")
             .1
             .split(',');
         std::array::from_fn(|_| row.next().unwrap().parse().unwrap())
     }
 
-    fn load(trajectory: bool) -> Self {
-        let data = if trajectory {
+    fn load(stage: Stage) -> Self {
+        let data = if stage == Stage::Attribution {
+            include_str!("../../experiments/16-exploration-and-environment/dashboard.csv")
+        } else if stage == Stage::Trajectory {
             include_str!("../../experiments/15-reserve-trajectory/dashboard.csv")
         } else {
             include_str!("../../experiments/14-exploration-and-viability/dashboard.csv")
@@ -875,13 +882,31 @@ impl ViabilityView {
             .collect();
         Self {
             rows,
-            trajectory,
+            stage,
             context: 8,
-            compare: if trajectory { 4 } else { 1 },
+            compare: if stage == Stage::Trajectory { 4 } else { 1 },
         }
     }
     fn show(&mut self, ui: &mut egui::Ui) {
-        let labels: &[&str] = if self.trajectory {
+        let labels: &[&str] = if self.stage == Stage::Attribution {
+            &[
+                "A · Correct pairing",
+                "P · Shuffled pairing",
+                "C · Fees only",
+                "T · Reserve history",
+                "N · Adjusted history",
+                "Aπ · Shuffled at test",
+                "AØ · Neutral at test",
+                "G · Greedy",
+                "R · Random slots",
+                "S · Balanced sites",
+                "A · 64 episodes",
+                "P · 64 episodes",
+                "C · 64 episodes",
+                "T · 64 episodes",
+                "N · 64 episodes",
+            ]
+        } else if self.stage == Stage::Trajectory {
             &[
                 "T · Reserve history",
                 "Y · Yoked",
@@ -911,15 +936,33 @@ impl ViabilityView {
             ]
         };
         ui.heading(
-            RichText::new(if self.trajectory {
+            RichText::new(if self.stage == Stage::Attribution {
+                "Stage 16 · Exploration, environment and viability"
+            } else if self.stage == Stage::Trajectory {
                 "Stage 15 · Reserve history and exploration"
             } else {
                 "Stage 14 · Exploration and survival"
             })
             .color(TEAL),
         );
-        if self.trajectory {
-            let [gain, lo, hi] = Self::interval("Primary");
+        if self.stage == Stage::Attribution {
+            let [gain, lo, hi] = Self::interval(self.stage, "A minus P");
+            let verdict = if lo > 2. {
+                "Pass"
+            } else if hi <= 2. {
+                "Miss"
+            } else {
+                "Inconclusive"
+            };
+            ui.label(format!("All contexts   /   Lifetime A − P {gain:+.3} pp   /   95% interval [{lo:+.3}, {hi:+.3}]   /   +2 pp target · {verdict}"));
+            ui.collapsing("Which difference does each comparison measure?", |ui|{
+                ui.label("Environment · Compare reversal and sham while holding the schedule fixed.");
+                ui.label("Fee · Waive only the surcharge on the same exploratory probes.");
+                ui.label("Action · Compare waived exploration with ordinary probes in the same environment.");
+                ui.small("These are evaluator interventions. The agent sees only its history of actions and returns.");
+            });
+        } else if self.stage == Stage::Trajectory {
+            let [gain, lo, hi] = Self::interval(self.stage, "Primary");
             let verdict = if lo > 0. {
                 "Positive"
             } else if hi <= 0. {
@@ -931,7 +974,7 @@ impl ViabilityView {
             ui.collapsing("How often did the action change at the same reserve?", |ui|{
                 ui.small("Exploratory comparisons on supported histories. Each row changes only the history code. Intervals use whole panels.");
                 for name in ["Decline→Stable","Decline→Recovery","Stable→Recovery"] {
-                    let [rate,lo,hi]=Self::interval(name);
+                    let [rate,lo,hi]=Self::interval(self.stage,name);
                     ui.label(format!("{name}    {rate:.2}%    [ {lo:.2}%, {hi:.2}% ]"));
                 }
             });
@@ -946,7 +989,7 @@ impl ViabilityView {
                 }
             }
         });
-        ui.small(format!("Settings show starting reserve and surcharge. Select a policy below to compare it with {}.",if self.trajectory {"T"}else{"L"}));
+        ui.small(format!("Settings show starting reserve and surcharge. Select a policy below to compare it with {}.",labels[0]));
         let other = Color32::from_rgb(167, 85, 25);
         ui.horizontal(|ui| {
             ui.strong("Survival");
@@ -1046,9 +1089,9 @@ enum Results {
 impl Results {
     fn run(config: Config) -> Result<Self, &'static str> {
         match config.stage {
-            Stage::Trajectory | Stage::Viability => Ok(Self::Viability(ViabilityView::load(
-                config.stage == Stage::Trajectory,
-            ))),
+            Stage::Attribution | Stage::Trajectory | Stage::Viability => {
+                Ok(Self::Viability(ViabilityView::load(config.stage)))
+            }
             Stage::Coverage => Ok(Self::Coverage(Box::new(CoverageStudy::run(
                 probing::discovery::revisit::pulse::coverage::blocks(),
             )))),
@@ -1092,7 +1135,9 @@ struct App {
 
 impl App {
     fn start(&mut self, ctx: &egui::Context) {
-        let seed = if self.config.stage == Stage::Trajectory {
+        let seed = if self.config.stage == Stage::Attribution {
+            440000
+        } else if self.config.stage == Stage::Trajectory {
             340000
         } else if self.config.stage == Stage::Viability {
             240000
@@ -1252,6 +1297,11 @@ impl eframe::App for App {
                             Stage::Trajectory,
                             "Stage 15 · Reserve history",
                         );
+                        ui.selectable_value(
+                            &mut self.config.stage,
+                            Stage::Attribution,
+                            "Stage 16 · Exploration and environment",
+                        );
                     });
                     if self.config.stage == Stage::IsolatedTiming {
                         ui.horizontal_wrapped(|ui| {
@@ -1282,6 +1332,7 @@ impl eframe::App for App {
                             | Stage::Coverage
                             | Stage::Viability
                             | Stage::Trajectory
+                            | Stage::Attribution
                     ) {
                         ui.label("Approved seed ranges and timing");
                     } else {
@@ -1305,8 +1356,10 @@ impl eframe::App for App {
                         .add_enabled(
                             self.pending.is_none(),
                             egui::Button::new(
-                                if matches!(self.config.stage, Stage::Viability | Stage::Trajectory)
-                                {
+                                if matches!(
+                                    self.config.stage,
+                                    Stage::Viability | Stage::Trajectory | Stage::Attribution
+                                ) {
                                     "View archived study"
                                 } else {
                                     "Run experiment"
@@ -1552,7 +1605,7 @@ mod tests {
             "Decline→Recovery",
             "Stable→Recovery",
         ] {
-            let [center, lo, hi] = ViabilityView::interval(key);
+            let [center, lo, hi] = ViabilityView::interval(Stage::Trajectory, key);
             assert!(lo <= center && center <= hi);
             if key == "Primary" {
                 assert!(lo < 0. && hi > 0.);
@@ -1562,9 +1615,26 @@ mod tests {
         }
     }
     #[test]
+    fn archived_pairing_uses_paired_whole_lives() {
+        let v = ViabilityView::load(Stage::Attribution);
+        assert_eq!(v.rows.len(), 135);
+        let [center, lo, hi] = ViabilityView::interval(Stage::Attribution, "A minus P");
+        assert!(lo <= center && center <= hi);
+        assert!((v.rows[8][2] - v.rows[17][2] - center).abs() < 1e-7);
+        for (i, row) in v.rows.iter().enumerate() {
+            assert_eq!(row.len(), 70);
+            assert_eq!((row[0] as usize, row[1] as usize), (i / 9, i % 9));
+            assert!(row[5..].windows(2).all(|w| w[0] >= w[1]));
+        }
+    }
+    #[test]
     fn archived_survival_is_monotonic() {
         for trajectory in [false, true] {
-            let v = ViabilityView::load(trajectory);
+            let v = ViabilityView::load(if trajectory {
+                Stage::Trajectory
+            } else {
+                Stage::Viability
+            });
             assert_eq!(v.rows.len(), if trajectory { 108 } else { 90 });
             for (i, row) in v.rows.iter().enumerate() {
                 assert_eq!(row.len(), 70);

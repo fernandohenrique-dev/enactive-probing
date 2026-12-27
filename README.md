@@ -4,9 +4,9 @@
 
 Enactive Probing is an independent research project built in deterministic Rust. It takes inspiration from *The Embodied Mind* by Francisco Varela, Evan Thompson and Eleanor Rosch. The experiments use a small tabular learner to study how an agent's actions shape the evidence it encounters and how it adapts when a previously useful rule changes.
 
-**Stage 15 update** · [Changing reserve history changed the decision. Did it improve survival?](experiments/15-reserve-trajectory/NOTES.md)
+**Stage 16 update** · [Can the agent distinguish a change in its environment from the consequences of exploring?](experiments/16-exploration-and-environment/NOTES.md)
 
-**Progress** · [Stages 10–14 inspection](reviews/stages-10-14/README.md) · [15 completed stages](#research-record) · [Approved Stage 16 design](experiments/16-exploration-and-environment/DESIGN.md) · [Run it locally](#run-it-locally)
+**Progress** · [Stages 10–14 inspection](reviews/stages-10-14/README.md) · [16 completed stages](#research-record) · [Approved Stage 16 design](experiments/16-exploration-and-environment/DESIGN.md) · [Run it locally](#run-it-locally)
 
 ## The task
 
@@ -66,6 +66,12 @@ We kept the 144-state budget and replaced one input with the change in reserve o
 
 In exploratory comparisons, changing only the history input from deterioration to recovery changed the action in **54.24%** of supported decisions. Yet the trajectory policy averaged 1,726 bouts alive, compared with 1,832 for the original Stage 14 rule and 1,980 for greedy on the same new roots. Against greedy it gained 1.30 lifetime points after reversal and lost 13.71 in sham. [Interpretation and limits](experiments/15-reserve-trajectory/NOTES.md) · [Full results](experiments/15-reserve-trajectory/README.md)
 
+## Stage 16 · When did exploration contribute to the decline?
+
+We kept 144 timing states and compared the returns of exploratory and ordinary probes during a decline. A control shuffled their correspondence while preserving settlements and charges at each lookup. Across 32,768 new roots in eight contexts, the correctly paired learner averaged 1,932 bouts alive and the shuffled learner averaged 1,959. **The difference was −0.654 lifetime points** (paired 95% interval −1.623 to +0.321). The approved target required the entire interval above +2. All collapses counted.
+
+The evaluator separately changed the mapping, waived fees and suppressed redirects. It found 63,576 prefixes where deterioration tracked the mapping under both schedules. The learner had used only ordinary probes in 58,247 of those windows, leaving it without a recent alternative to compare. The complementary schedule-dependent pattern occurred in 1,298 prefixes, 13 short of the minimum. The study leaves the learner's ability to distinguish these sources unresolved. [Interpretation and limits](experiments/16-exploration-and-environment/NOTES.md) · [Complete results](experiments/16-exploration-and-environment/README.md)
+
 ### A question for the ARC-AGI community
 
 These experiments measure adaptation in a two-site environment. Their percentages refer to decisions in this task. The connection to ARC-AGI is a research question about generalization from limited experience.
@@ -90,22 +96,24 @@ Compare `command`, `pulse`, `stay_active` and `stay_blind`. A stay value of 1 me
 cargo run --locked --release --features desktop --bin embodied-mind-ui
 ```
 
-The app opens on Stage 9. Select **Stage 15 · Reserve history** and **View archived study** to compare survival by condition. Expand the question about the same reserve to see how often each pair of history codes changed the action. Stage 14 also uses an archived study. Select **Stage 13 · Command coverage** and **Run experiment** to recompute reversal and sham totals. Expand the scheduled changes to see which choices actually changed. Stage 12 compares command histories. Stage 11 displays alarm, deadline and random probe counts. Stage 10 shows the reversal and sham trajectories.
+The app opens on Stage 9. Select **Stage 16 · Exploration and environment** and **View archived study** to compare survival curves by condition and see the primary paired interval. Stages 14 and 15 also use archived studies. Select **Stage 13 · Command coverage** and **Run experiment** to recompute reversal and sham totals. Expand the scheduled changes to see which choices actually changed. Stage 12 compares command histories. Stage 11 displays alarm, deadline and random probe counts. Stage 10 shows the reversal and sham trajectories.
 
 ### Recreate the latest report
 
-With Python 3, NumPy and pandas installed, verify the Stage 15 archive and regenerate its tables.
+With Python 3, NumPy and pandas installed, verify the Stage 16 archive and regenerate its tables.
 
 ```sh
-D=experiments/15-reserve-trajectory
+D=experiments/16-exploration-and-environment
 (cd "$D" && shasum -a 256 -c SHA256SUMS)
-mkdir -p target/check15
+mkdir -p target/check16
 python3 "$D/audit_trace.py"
-python3 "$D/analyze.py" "$D/data" target/check15 > target/check15/README.md
-diff -u "$D/README.md" target/check15/README.md
+python3 "$D/analyze.py" "$D/data" target/check16 > target/check16/README.md
+python3 "$D/check_primary.py" "$D/data" target/check16
+python3 "$D/breakdown.py" target/check16
+diff -u "$D/README.md" target/check16/README.md
 ```
 
-For a fresh simulation, follow the [Stage 15 reproduction instructions](experiments/15-reserve-trajectory/NOTES.md#reproduction), the [Stage 14 reproduction instructions](experiments/14-exploration-and-viability/NOTES.md#reproduction), the [Stage 13 reproduction instructions](experiments/13-command-coverage/NOTES.md#reproduction) or the [Stage 12 instructions](experiments/12-command-and-pulse/NOTES.md#reproduction). The [Stage 11 notes](experiments/11-revisiting-alternatives/NOTES.md#reproduction) also include full export commands.
+For a fresh simulation, follow the [Stage 16 reproduction instructions](experiments/16-exploration-and-environment/NOTES.md#reproduction), the [Stage 15 reproduction instructions](experiments/15-reserve-trajectory/NOTES.md#reproduction), the [Stage 14 reproduction instructions](experiments/14-exploration-and-viability/NOTES.md#reproduction), the [Stage 13 reproduction instructions](experiments/13-command-coverage/NOTES.md#reproduction) or the [Stage 12 instructions](experiments/12-command-and-pulse/NOTES.md#reproduction). The [Stage 11 notes](experiments/11-revisiting-alternatives/NOTES.md#reproduction) also include full export commands.
 
 <details>
 <summary>CLI commands and tests for Stages 1–10</summary>
@@ -168,7 +176,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 13 | [Balancing command experience under a fixed probe budget](experiments/13-command-coverage/NOTES.md) · [Tables](experiments/13-command-coverage/README.md) |
 | 14 | [Can the learner tell when exploration is worth its cost?](experiments/14-exploration-and-viability/NOTES.md) · [Tables](experiments/14-exploration-and-viability/README.md) |
 | 15 | [Does the path to the same reserve change when exploration pays?](experiments/15-reserve-trajectory/NOTES.md) · [Tables](experiments/15-reserve-trajectory/README.md) · [Approved design](experiments/15-reserve-trajectory/DESIGN.md) |
-| 16 | [Did exploration or the environment drive the decline?](experiments/16-exploration-and-environment/DESIGN.md) · Approved for implementation |
+| 16 | [Did exploration or the environment drive the decline?](experiments/16-exploration-and-environment/NOTES.md) · [Tables](experiments/16-exploration-and-environment/README.md) · [Approved design](experiments/16-exploration-and-environment/DESIGN.md) |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.
 
@@ -183,6 +191,7 @@ Each new stage starts with a design for review. Implementation and data collecti
 | [`src/probing/discovery/revisit/pulse.rs`](src/probing/discovery/revisit/pulse.rs) | Stage 12 matched probes, command shuffling and passive-copy checks |
 | [`viability.rs`](src/probing/discovery/revisit/pulse/viability.rs) | Stage 14 timing policies, finite reserves, reciprocal schedules and diagnostic futures |
 | [`trajectory.rs`](src/probing/discovery/revisit/pulse/viability/trajectory.rs) | Stage 15 history inputs, energy ledgers and equal-reserve decisions |
+| [`attribution.rs`](src/probing/discovery/revisit/pulse/viability/trajectory/attribution.rs) | Stage 16 comparative returns and controlled schedule, fee and mapping interventions |
 | [`src/main.rs`](src/main.rs) | Experiment CLI and CSV output |
 | [`src/bin/desktop.rs`](src/bin/desktop.rs) | egui desktop runner |
 | [`experiments/`](experiments/) | Study methods, archived runs, and analysis |

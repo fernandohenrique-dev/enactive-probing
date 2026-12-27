@@ -1,0 +1,34 @@
+class,price,waived_R,waived_S,response,prefixes
+1010,0,1,1,only redirected,328
+1010,0,1,1,ordinary lower,91
+1010,0,1,1,redirects lower,235
+1010,0,1,1,tied,31
+1010,4,0,0,only redirected,26
+1010,4,0,0,ordinary lower,8
+1010,4,0,0,redirects lower,166
+1010,4,0,0,tied,2
+1010,4,0,1,only redirected,34
+1010,4,0,1,ordinary lower,4
+1010,4,0,1,redirects lower,47
+1010,4,0,1,tied,2
+1010,4,1,0,only redirected,15
+1010,4,1,0,ordinary lower,13
+1010,4,1,0,redirects lower,104
+1010,4,1,0,tied,1
+1010,4,1,1,only redirected,24
+1010,4,1,1,ordinary lower,11
+1010,4,1,1,redirects lower,156
+1100,0,1,0,only ordinary,29722
+1100,0,1,0,only redirected,421
+1100,0,1,0,ordinary lower,897
+1100,0,1,0,redirects lower,850
+1100,0,1,0,tied,308
+1100,4,0,0,only redirected,6
+1100,4,0,0,ordinary lower,43
+1100,4,0,0,redirects lower,197
+1100,4,0,0,tied,4
+1100,4,1,0,only ordinary,28525
+1100,4,1,0,only redirected,2
+1100,4,1,0,ordinary lower,244
+1100,4,1,0,redirects lower,2325
+1100,4,1,0,tied,32
