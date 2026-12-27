@@ -18,6 +18,7 @@ mod revisit_csv;
 
 const HELP: &str = "Embodied Mind — delayed-bait arena
 
+Stage 15: embodied-mind-rust --stage 15 --output NEW_DIRECTORY
 Stage 14: embodied-mind-rust --stage 14 --output NEW_DIRECTORY
 
 Usage: embodied-mind-rust [--stage N] [--timing CONDITION] [--dwell N] [--acquisition] [--seed N] [--seeds N] [--ticks N]
@@ -509,10 +510,18 @@ fn write_pairs(out: &mut impl Write, options: Options) -> io::Result<()> {
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
-    if args.len() == 4 && args[..3] == ["--stage", "14", "--output"] {
-        return match probing::discovery::revisit::pulse::viability::run(std::path::Path::new(
-            &args[3],
-        )) {
+    if args.len() == 4
+        && args[0] == "--stage"
+        && matches!(args[1].as_str(), "14" | "15")
+        && args[2] == "--output"
+    {
+        use probing::discovery::revisit::pulse::viability;
+        let run = if args[1] == "15" {
+            viability::trajectory::run
+        } else {
+            viability::run
+        };
+        return match run(std::path::Path::new(&args[3])) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("{e}");

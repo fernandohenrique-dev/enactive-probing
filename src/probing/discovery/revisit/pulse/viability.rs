@@ -1,10 +1,12 @@
 //! Stage 14. Timing values persist across training lives. Evidence never does.
+pub mod trajectory;
 use super::*;
 use std::{
     fs::{self, File},
     io::{self, BufWriter, Write},
     path::Path,
 };
+use trajectory::{Audit, Sensor};
 type Writer = BufWriter<File>;
 const STATES: usize = 144;
 const SWITCH: u64 = 0x1401_0000_0000_0000;
@@ -28,14 +30,27 @@ impl Mind {
         (m, c): (usize, usize),
         omit: bool,
     ) -> (usize, i16, bool) {
+        let (obs, error) = self.observe(scene, conv, (m, c), omit);
+        if !omit {
+            self.errors.push(error);
+        }
+        obs
+    }
+
+    // Return the pre-feedback error separately so each policy can reuse one buffer.
+    fn observe(
+        &mut self,
+        scene: Scene,
+        conv: Convention,
+        (m, c): (usize, usize),
+        omit: bool,
+    ) -> ((usize, i16, bool), f64) {
         let pred = self.evidence.counts[m][c]
             .map(|[bad, good]| f64::from(good + 1) / f64::from(bad + good + 2));
         let f = scene.feedback(conv, m, c);
         let stay = self.evidence.stay_value(m, c, f.pulse) > 0.;
         assert_eq!(stay, self.copy.stay_value(m, c, f.pulse) > 0.);
         if !omit {
-            self.errors
-                .push((f64::from(u8::from(f.payout > 0)) - pred[f.pulse]).powi(2));
             self.evidence.observe(c, f);
             self.copy.observe(
                 c,
@@ -49,7 +64,10 @@ impl Mind {
             self.visits[m] += 1;
         }
         self.last = m;
-        (f.pulse, f.payout, stay)
+        (
+            (f.pulse, f.payout, stay),
+            (f64::from(u8::from(f.payout > 0)) - pred[f.pulse]).powi(2),
+        )
     }
 }
 
@@ -297,6 +315,7 @@ struct Life {
     unseen: usize,
     first_decision: usize,
     after_first: i32,
+    first_probe: Option<trajectory::FirstProbe>,
 }
 impl Life {
     fn debit(&mut self, cost: i32) {
@@ -334,24 +353,41 @@ fn price(k: usize) -> i32 {
     4 * (k as i32 & 1)
 }
 
-fn play(
+fn play(w: &World, k: usize, arm: &str, mode: Mode, trace: &mut impl Write) -> io::Result<Life> {
+    simulate(w, k, arm, mode, Sensor::Legacy, None, None, trace)
+}
+
+// One physical transition and learning rule for both studies. The audit can
+// copy pre-decision states but never supplies information to the policy.
+#[allow(clippy::too_many_arguments)]
+fn simulate(
     w: &World,
     k: usize,
     arm: &str,
     mut mode: Mode,
+    sensor: Sensor,
+    mut audit: Option<&mut Audit>,
+    snapshot: Option<&trajectory::Snapshot>,
     trace: &mut impl Write,
 ) -> io::Result<Life> {
     let (mut h, start, end) = match mode {
-        Mode::Fork(_, h, _) => (h.clone(), 33, 288),
+        Mode::Fork(_, h, _) => {
+            let t = snapshot.map_or(33, |x| x.t);
+            (h.clone(), t, t + 255)
+        }
         _ => (w.pre.clone(), 1, H),
     };
     let measure = !matches!(mode, Mode::Train(_) | Mode::Fork(..));
+    let initial = snapshot.map_or(reserve(k), |x| x.energy);
+    if sensor != Sensor::Legacy && snapshot.is_none() {
+        h.errors = Errors::default();
+    }
     let mut l = Life {
-        energy: reserve(k),
+        energy: initial,
         ..Default::default()
     };
     let mut previous = None;
-    let mut tokens = 64;
+    let mut tokens = snapshot.map_or(64, |x| x.tokens);
     let input = match &mode {
         Mode::Train(q) => q.input,
         Mode::Frozen(q, _) => q.input,
@@ -361,14 +397,21 @@ fn play(
         let d = w.draws[t - 1];
         let proposal = h.evidence.choose(d.scene.ties);
         let alt = 1 - proposal.0;
-        let s = state(
-            input,
-            l.energy,
-            price(k),
-            h.errors.score().unwrap(),
-            h.visits[alt],
-            tokens,
-        );
+        let s = if sensor == Sensor::Legacy {
+            state(
+                input,
+                l.energy,
+                price(k),
+                h.errors.score().unwrap(),
+                h.visits[alt],
+                tokens,
+            )
+        } else {
+            sensor.row(&h.errors, l.energy, price(k), h.visits[alt], tokens)
+        };
+        if let Some(log) = audit.as_deref_mut() {
+            log.capture(w, t, &h, l.energy, tokens, s, proposal);
+        }
         let mut omit = false;
         let slot = match &mut mode {
             Mode::Train(q) => {
@@ -421,23 +464,37 @@ fn play(
         };
         let before = l.energy;
         l.bouts += 1;
-        l.debit(2 + if a.0 != proposal.0 { price(k) } else { 0 });
+        let fee = if a.0 != proposal.0 { price(k) } else { 0 };
+        l.debit(2 + fee);
         let conv = w.convention(k, t);
         let obs = if l.energy > 0 {
             if t >= w.boundary && a.0 == w.b.new_marker() && l.first == 0 {
                 l.first = t;
             }
             l.ordinary += usize::from(slot.is_none() && h.last != a.0);
-            let obs = h.perceive(d.scene, conv, a, omit);
+            if let Some(log) = audit.as_deref_mut() {
+                log.record(w, k, t, &h, before, a, slot.is_some());
+            }
+            let (obs, error) = h.observe(d.scene, conv, a, omit);
             if obs.2 {
                 l.settle(i32::from(obs.1));
             }
+            sensor.advance(&mut h.errors, error, l.energy - before, fee, omit);
             Some(obs)
         } else {
             None
         };
         if t == start {
             l.after_first = l.energy;
+            if snapshot.is_some() {
+                l.first_probe = Some(trajectory::FirstProbe {
+                    a,
+                    obs,
+                    tokens,
+                    energy: l.energy,
+                    delta: h.errors.sum,
+                });
+            }
         }
         l.area += l.energy;
         if w.sample {
@@ -458,7 +515,7 @@ fn play(
             l.checkpoints[(t.trailing_zeros() / 2 - 3) as usize] = Some(assay(w, &h, conv));
         }
     }
-    assert_eq!(l.energy, reserve(k) - l.debited + l.pay + l.loss - l.spill);
+    assert_eq!(l.energy, initial - l.debited + l.pay + l.loss - l.spill);
     assert_eq!(l.slots.len(), l.change.iter().sum::<usize>());
     Ok(l)
 }
@@ -498,6 +555,9 @@ struct Files {
 }
 impl Files {
     fn new(dir: &Path, i: usize) -> io::Result<Self> {
+        Self::with_header(dir, i, "root,context,d,F,X,M,post_F,post_X")
+    }
+    fn with_header(dir: &Path, i: usize, header: &str) -> io::Result<Self> {
         let open = |name: &str, header: &str| -> io::Result<Writer> {
             let mut f = Writer::new(File::create(dir.join(format!("{i:03}-{name}.csv")))?);
             writeln!(f, "{header}")?;
@@ -513,7 +573,7 @@ impl Files {
                 "scores",
                 "root,context,arm,t,new,minor,major,coverage,stay,leave",
             )?,
-            forks: open("forks", "root,context,d,F,X,M,post_F,post_X")?,
+            forks: open("forks", header)?,
             trace: open(
                 "trace",
                 "root,context,arm,t,state,before,after,proposed,proposed_command,marker,command,pulse,payout,stay,left,tie0,tie1,food0,shadow0,flip0,food1,shadow1,flip1",
