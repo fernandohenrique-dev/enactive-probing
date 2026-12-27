@@ -2,11 +2,35 @@
 
 **When the world changes without warning, can an agent afford to keep checking the alternative?**
 
-An agent has two places to look for food. One responds to its actions. The other can look just as promising by chance. Checking the other site might reveal that the rule has changed, but the probe can cost the agent its last unit of energy.
+Enactive Probing is an independent research project built in deterministic Rust. We study how small tabular learners adapt to change in seeded environments. The simulations need no language model or external service.
 
-Enactive Probing is an independent research project inspired by *The Embodied Mind* by Francisco Varela, Evan Thompson and Eleanor Rosch. The experiments run in deterministic Rust, using seeded simulations and small tabular learners. They require no language model or external service.
+[Illustrated guide](docs/understanding-enactivism.md) · [Research questions](docs/research-questions.md) · [16 completed stages](#research-record) · [Run it locally](#run-it-locally)
 
-[16 completed stages](#research-record) · [Stage 16 report](experiments/16-exploration-and-environment/NOTES.md) · [Stage 17 proposal](experiments/17-preserving-alternative-experience/DESIGN.md) · [Run it locally](#run-it-locally) · [Stages 10–14 review](reviews/stages-10-14/README.md)
+## A quick guide to enactivism
+
+**Can you feel a circle with one fingertip?**
+
+Close your eyes and touch the rim of an empty cup. Hold still for a moment. Now trace the edge until you reach your starting point.
+
+![A fingertip touches one point, follows the rim through a curve and completes a circle.](docs/illustrations/perception-and-action.png)
+
+*The edge guides your finger. Moving your finger lets you feel the shape.*
+
+In the enactive view developed by Francisco Varela, Evan Thompson and Eleanor Rosch in *The Embodied Mind*, what an organism can perceive and what matters to it take shape through its ongoing interactions with the world.
+
+**What does a cup have to do with a Rust simulation?** Our agent can probe either of two sites for food. At one site, the signal depends on how it probes. That signal guides its next decision. Should it stay for food or leave to avoid a trap? It has to choose before the outcome arrives.
+
+| Concept | The intuition | What we found |
+| --- | --- | --- |
+| **Embodied action** | What you do shapes what you can sense. | [Stage 12](experiments/12-command-and-pulse/NOTES.md) · After reversal, balanced stay-or-leave accuracy was **78%** with commands and **50%** without. A passive copy with correct commands matched the learner exactly. |
+| **Structural coupling** | What you do shapes what you encounter. Those encounters shape what you do next. | [Stage 10](experiments/10-self-directed-reversal/README.md) · When the informative site switched, **88.82%** of learners never tried the alternative in 4,096 opportunities. |
+| **Viability** | Probing costs energy. Running out ends the chance to learn anything else. | [Stage 16](experiments/16-exploration-and-environment/NOTES.md) · Matching actions to payoffs during a decline gave **no clear survival advantage** over shuffled pairings. |
+
+**Our next question** · Can the agent learn to check the other site often enough to notice a change, yet sparingly enough to stay alive? [Stage 17 is a proposal awaiting approval.](experiments/17-preserving-alternative-experience/DESIGN.md)
+
+These experiments test specific behaviors in a simulation. We supply the survival rule. Whether an agent can develop its own sense of what matters remains open.
+
+[Meet Bittorio](docs/bittorio.md) · [Look up a term](docs/glossary.md) · [Read the Stages 10–14 review](reviews/stages-10-14/README.md)
 
 ## Latest result · Did tracking the returns from exploration help survival?
 
@@ -23,7 +47,7 @@ Each policy faced **32,768 fresh starting histories × 8 conditions = 262,144 li
 
 ## The task
 
-An agent encounters two sites, A and B. It chooses one site and issues one of two probe commands. A binary pulse arrives. The agent must decide whether to stay for food or leave to avoid a trap **before the outcome arrives**.
+The probing experiments use two sites, A and B. At either site the agent can issue a left or right command. The response is a single bit called a **pulse**.
 
 At one site, interpreting the pulse depends on the command. For example, under one mapping, a pulse of 1 after a left probe suggests food. The same pulse after a right probe suggests a trap. Noise flips the pulse one time in eight on average. At the other site, a hidden random command replaces the agent's command in the response rule.
 
@@ -223,5 +247,9 @@ Each new stage starts with a design for review. Implementation and data collecti
 | [`experiments/`](experiments/) | Study methods, archived runs, and analysis |
 
 In the delayed-bait arena, controllers share one exogenous noise field within each seed. M4 disengages at 12 units of accumulated evidence and avoids the cell for 20 ticks. The fixed-dwell controls share the avoidance window. Episode fields include `ticks_alive`, which counts ticks started alive including the fatal tick, and `early_nutrient_departures`, which counts exits before the first payout. Encounters that end before a payout because of collapse or the horizon are recorded as censored.
+
+## Further reading
+
+Francisco J. Varela, Evan Thompson and Eleanor Rosch, *The Embodied Mind: Cognitive Science and Human Experience*, revised edition, MIT Press. Start with [the guide to Bittorio](docs/bittorio.md) alongside chapter 8, pp. 154–156. See p. 173 for embodied action and chapter 9, pp. 205–206 for viability. The [research map](docs/research-questions.md) links each question to its experimental controls and limitations.
 
 The project is distributed under the [MIT License](LICENSE).
