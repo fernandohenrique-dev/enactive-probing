@@ -1,4 +1,5 @@
 //! Stage 15. Replace the history coordinate, keeping one table and one ring.
+pub mod attribution;
 use super::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -7,10 +8,12 @@ pub(super) enum Sensor {
     Error,
     Trajectory,
     Adjusted,
+    Pairing(attribution::Kind),
 }
 impl Sensor {
     pub(super) fn advance(self, h: &mut Errors, error: f64, delta: i32, fee: i32, omit: bool) {
         let x = match self {
+            Self::Pairing(_) => unreachable!(),
             Self::Legacy => {
                 if !omit {
                     h.push(error)
@@ -35,13 +38,16 @@ impl Sensor {
             Self::Trajectory | Self::Adjusted => {
                 usize::from(h.sum > -12.) + usize::from(h.sum >= 12.)
             }
-            Self::Legacy => unreachable!(),
+            Self::Legacy | Self::Pairing(_) => unreachable!(),
         }
     }
     pub(super) fn row(self, h: &Errors, e: i32, p: i32, v: usize, t: usize) -> usize {
+        Self::index(self.code(h), e, p, v, t)
+    }
+    pub(super) fn index(code: usize, e: i32, p: i32, v: usize, t: usize) -> usize {
         let energy = [32, 64, 128].partition_point(|&x| x < e);
         let external = (energy * 2 + usize::from(p > 0)) * 2 + usize::from(v >= 8);
-        (external * 3 + self.code(h)) * 3 + usize::from(t > 0) + usize::from(t > 16)
+        (external * 3 + code) * 3 + usize::from(t > 0) + usize::from(t > 16)
     }
 }
 
@@ -86,6 +92,8 @@ const OFFSETS: [usize; 2] = [12, 48];
 const HEADER: &str = "root,context,offset,reason,energy,tokens,visits,proposed,command,state,d,F,X,M,post_F,post_X,post_M";
 #[derive(Default)]
 pub(super) struct Audit {
+    paired: bool,
+    prefix: Option<Snapshot>,
     snapshots: [Option<Snapshot>; 2],
     windows: [Vec<Entry>; 2],
 }
@@ -101,6 +109,16 @@ impl Audit {
         s: usize,
         proposal: (usize, usize),
     ) {
+        if self.paired && t == w.boundary {
+            self.prefix = Some(Snapshot {
+                h: h.clone(),
+                t,
+                energy,
+                tokens,
+                s,
+                proposal,
+            });
+        }
         for (i, offset) in OFFSETS.into_iter().enumerate() {
             if t == w.boundary + offset {
                 self.snapshots[i] = Some(Snapshot {
@@ -181,7 +199,7 @@ impl Audit {
                 "{reason},{},{},{visits},{m},{c},{},",
                 x.energy, x.tokens, x.s
             )?;
-            if reason != 0 {
+            if reason != 0 && !self.paired {
                 writeln!(out.forks, "0,0,0,0,0,0,0")?;
                 continue;
             }
@@ -215,6 +233,10 @@ impl Audit {
                 )?;
             }
             assert_eq!(energy, x.energy);
+            if reason != 0 {
+                writeln!(out.forks, "0,0,0,0,0,0,0")?;
+                continue;
+            }
             let [follow, redirect, omit] = if i == 0 {
                 ["F12", "X12", "M12"]
             } else {
@@ -226,7 +248,11 @@ impl Audit {
                     k,
                     label,
                     Mode::Fork(q, &x.h, kind),
-                    Sensor::Trajectory,
+                    if self.paired {
+                        Sensor::Pairing(attribution::Kind::Actual)
+                    } else {
+                        Sensor::Trajectory
+                    },
                     None,
                     Some(x),
                     &mut out.trace,
@@ -242,6 +268,10 @@ impl Audit {
                 [d; 3]
             );
             assert_eq!(life.slots.binary_search(&t).is_ok(), d == 1);
+            assert_eq!(
+                if d == 1 { a.bouts } else { f.bouts },
+                (life.bouts + 1 - t).min(256)
+            );
             writeln!(
                 out.forks,
                 "{d},{},{},{},{},{},{}",
@@ -391,6 +421,9 @@ fn panel(dir: &Path, i: usize) -> io::Result<()> {
 
 /// Each worker owns complete controller panels. Output ordering is independent of thread count.
 pub fn run(dir: &Path) -> io::Result<()> {
+    workers(dir, panel)
+}
+fn workers(dir: &Path, panel: fn(&Path, usize) -> io::Result<()>) -> io::Result<()> {
     fs::create_dir(dir)?;
     std::thread::scope(|scope| {
         let mut jobs = Vec::new();

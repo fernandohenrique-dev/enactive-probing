@@ -316,6 +316,8 @@ struct Life {
     first_decision: usize,
     after_first: i32,
     first_probe: Option<trajectory::FirstProbe>,
+    // Counts for reporting only. They never enter the timing table.
+    reasons: [usize; 7],
 }
 impl Life {
     fn debit(&mut self, cost: i32) {
@@ -357,7 +359,7 @@ fn play(w: &World, k: usize, arm: &str, mode: Mode, trace: &mut impl Write) -> i
     simulate(w, k, arm, mode, Sensor::Legacy, None, None, trace)
 }
 
-// One physical transition and learning rule for both studies. The audit can
+// One physical transition and learning rule across studies. The audit can
 // copy pre-decision states but never supplies information to the policy.
 #[allow(clippy::too_many_arguments)]
 fn simulate(
@@ -406,6 +408,10 @@ fn simulate(
                 h.visits[alt],
                 tokens,
             )
+        } else if let Sensor::Pairing(kind) = sensor {
+            let (code, reason) = kind.read(&h.errors, price(k), w.b.root, t);
+            l.reasons[reason] += 1;
+            Sensor::index(code, l.energy, price(k), h.visits[alt], tokens)
         } else {
             sensor.row(&h.errors, l.energy, price(k), h.visits[alt], tokens)
         };
@@ -479,7 +485,17 @@ fn simulate(
             if obs.2 {
                 l.settle(i32::from(obs.1));
             }
-            sensor.advance(&mut h.errors, error, l.energy - before, fee, omit);
+            if matches!(sensor, Sensor::Pairing(_)) {
+                // M retains the physical observation in the timing window.
+                trajectory::attribution::push(
+                    &mut h.errors,
+                    l.energy - before,
+                    slot.is_some(),
+                    if obs.2 { obs.1 } else { 0 },
+                );
+            } else {
+                sensor.advance(&mut h.errors, error, l.energy - before, fee, omit);
+            }
             Some(obs)
         } else {
             None
