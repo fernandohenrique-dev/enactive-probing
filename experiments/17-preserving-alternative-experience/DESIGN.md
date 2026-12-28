@@ -1,12 +1,12 @@
 # Stage 17 · Can the agent keep an alternative available for comparison?
 
-**Draft v0.1 · Awaiting written approval.** This proposal fixes choices for review. It authorizes no implementation, fixture, assignment, seed draw, training, data collection or Stage 17 analysis. Record approval and any changes in this file before proceeding.
+**Approved v1.0 · Written approval recorded on 2026-12-27 before implementation or collection.** The project owner approved the design introduced in 0801b75, including all four decisions below, and authorized implementation and execution of Stage 17. Keep exactly 144 timing states and retain every assigned seed in the denominator, including all collapses. This approval covers Stage 17 only. Scientific changes require renewed written approval.
 
 ## The question
 
 Can an agent learn, from the same survival reward, to revisit an alternative **before** an unannounced change, use the resulting experience to respond differently to reversal and sham, and preserve its viability?
 
-The proposed primary comparison is **H versus A on recognition 48 bouts after the hidden boundary**, paired within the same starting histories. Success also requires evidence of preparation before the boundary and non-inferior lifetime, including in sham. An intervention on the recent record checks whether that experience contributed to the response. The [decision table](#7-decision-rules) separates these claims.
+The approved primary comparison is **H versus A on recognition 48 bouts after the hidden boundary**, paired within the same starting histories. Success also requires evidence of preparation before the boundary and non-inferior lifetime, including in sham. An intervention on the recent record checks whether that experience contributed to the response. The [decision table](#7-decision-rules) separates these claims.
 
 ### Why this follows Stage 16
 
@@ -123,9 +123,9 @@ For each arm archive survival curves, end survival, reserve area with zeros afte
 
 ## 7. Decision rules
 
-All thresholds are proposals for approval. Use unrounded paired two-sided 95% percentile intervals. “Above” requires the **lower bound** strictly above the margin. An upper bound at or below the margin misses. A crossing is inconclusive. An upper-bound safeguard requires the entire interval below its limit. Equivalence requires both endpoints strictly inside the band. Report insufficient support separately. Each row requires all its checks. Report every row and treat later results as exploratory after the first failure, inconclusive result or support shortfall.
+All thresholds below are approved. Use unrounded paired two-sided 95% percentile intervals. “Above” requires the **lower bound** strictly above the margin. An upper bound at or below the margin misses. A crossing is inconclusive. An upper-bound safeguard requires the entire interval below its limit. Equivalence requires both endpoints strictly inside the band. Report insufficient support separately. Each row requires all its checks. Report every row and treat later results as exploratory after the first failure, inconclusive result or support shortfall.
 
-| Order | Permitted conclusion | Proposed requirement |
+| Order | Permitted conclusion | Approved requirement |
 | --- | --- | --- |
 | 1 | Earlier change-specific recognition | Primary H minus A score at b+48 above **+1 pp**. Also require the positive component alone to increase above zero and H minus A sham false switches to have upper bound below +1 pp. |
 | 2 | Viability preserved relative to the existing policy | V(H) − V(A) above **−2 pp** overall and separately in reversal and sham. H minus A end survival above −2 pp overall. Alive with at least one token at b+48 above −2 pp in each branch. |
@@ -138,7 +138,7 @@ The **central claim** requires rows 1–4. Gains in coverage or recognition on t
 
 **Support.** For the bit contrast require each actual bit value among eligible full-window prefixes with both rows sampled on both actions to represent at least 1% of all 131,072 assigned prefixes across at least 64 panels. For recent omission require eligible removals in at least 1% and 64 panels. For the older-record comparison apply the same rule to distinct paired count-cell removals. Record all denominators. Never replace a missing control, widen a window or move the endpoint to obtain support.
 
-**Why these margins?** One recognition point is one additional net discriminating response per hundred assigned prefixes. Five readiness points require a measurable change in the experience available before b. The viability margin carries forward the prior 2-point tolerance. These are proposed practical thresholds. Effect sizes remain unknown. If readiness rises without recognition, classify the result as maintenance alone. If recognition rises only after b or survives the pre-b interventions without demonstrable benefit, leave the preparation mechanism unresolved. If recognition improves while a viability safeguard fails, withhold the viability claim. A schedule matching H would weaken the case for personalized timing.
+**Why these margins?** One recognition point is one additional net discriminating response per hundred assigned prefixes. Five readiness points require a measurable change in the experience available before b. The viability margin carries forward the prior 2-point tolerance. These are approved practical thresholds. Effect sizes remain unknown. If readiness rises without recognition, classify the result as maintenance alone. If recognition rises only after b or survives the pre-b interventions without demonstrable benefit, leave the preparation mechanism unresolved. If recognition improves while a viability safeguard fails, withhold the viability claim. A schedule matching H would weaken the case for personalized timing.
 
 ## 8. Inference and audit
 
@@ -148,11 +148,11 @@ After written approval, before training, require off-sample checks of state and 
 
 Archive the approved revision, assignments, table values and counts, occupancy, paired lives, deaths, schedules and censoring, pre-b physical markers and action windows, readiness components, assay choices and ties, intervention identities and outcomes, eligibility reasons, matched supports, panel estimates, full-precision intervals and survival curves. Record full traces on the lowest held-out root in each direction in every panel. Check disk capacity, shard and checksum the archive, independently reconstruct primary scores, audit the sampled traces and reproduce reports. Preserve the closed Stage 16 archive.
 
-## Four decisions for approval
+## Four approved decisions
 
 1. Trade the cumulative exposure bit for the 11-bout physical alternative indicator, preserving 144 rows, the 12-bout return comparison and the survival reward.
 2. Require pre-change preparation and test its contribution with the policy crossover and record omissions. Include the last-redirect, rigid maintenance and schedule-exchange controls.
 3. Use the paired b+48 recognition gain above +1 point as primary, with pre-b readiness above +5 points and explicit viability safeguards at −2 points.
 4. Use 128 fresh panels and preserve all assignments, including every collapse. Keep timing, thresholds and interpretation rules fixed before implementation.
 
-**Awaiting written approval.** Stage 17 remains a design proposal only.
+**Approval record.** The protocol, thresholds, support rules, analysis order and seed ranges were accepted without amendment. Each arm retains all 131,072 assigned prefixes and 262,144 lives. Conditional diagnostics never replace the assigned denominators.
