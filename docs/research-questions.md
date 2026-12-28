@@ -52,10 +52,12 @@ A crucial detail emerged in Stage 16. The agent sometimes had no deliberate deto
 
 ## 6. Can the agent keep a comparison available?
 
-**Stage 17 · Proposed, awaiting written approval.** The [draft protocol](../experiments/17-preserving-alternative-experience/DESIGN.md) would replace one lifetime exposure input with a recent-visit input. It keeps 144 timing states, two possible actions and the same exploration budget.
+**Stage 17 · Recent experience.** The [approved protocol](../experiments/17-preserving-alternative-experience/DESIGN.md) replaced one lifetime exposure input with a recent-visit input. It keeps 144 timing states, two possible actions and the same exploration budget.
 
-Imagine that the last 12 probes visited B once and then A eleven times. Another visit to A would push the final B out of that window. The proposed input lets the learner recognize this situation. It remains free to spend a token or let the sample expire.
+Imagine that the last 12 probes visited B once and then A eleven times. Another visit to A would push the final B out of that window. The recent-visit input lets the learner recognize this situation. It remains free to spend a token or let the sample expire.
 
 The primary question concerns ordinary preference 48 bouts after a hidden boundary, before the next pulse. Does the learner switch when the rule changes and retain the old site when it stays the same? The broader claim also requires readiness before the change, survival safeguards and evidence that the recent experience contributed to the response. A timer could keep both sites in the record without using that record well.
 
-There are no Stage 17 results. The [full research record](../README.md#research-record) separates each protocol from the observations collected under it.
+[Stage 17](../experiments/17-preserving-alternative-experience/NOTES.md) found a +0.619-point advantage with a paired 95% interval of +0.351 to +0.896. The interval fell below the approved +1 target. The agent was ready more often before the boundary, but its recognition score did not clearly exceed that of a policy tracking only recent redirects. The result leaves the contribution of recent physical experience unresolved.
+
+The [full research record](../README.md#research-record) separates each protocol from the observations collected under it.

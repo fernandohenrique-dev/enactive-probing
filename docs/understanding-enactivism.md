@@ -67,13 +67,15 @@ The timing rule in [Stage 15](../experiments/15-reserve-trajectory/NOTES.md) cou
 
 The left forager may have saved energy. The right one has a recent sample from each site. The tracks alone cannot tell us whether either forager learned something useful. Visiting both sites can even happen through ordinary choices alone.
 
-The [Stage 17 proposal](../experiments/17-preserving-alternative-experience/DESIGN.md) would compare a learner that tracks recent visits with one that uses a lifetime visit threshold. Both would keep 144 timing states. The test would ask three questions.
+The [Stage 17 study](../experiments/17-preserving-alternative-experience/DESIGN.md) compared a learner that tracks recent visits with one that uses a lifetime visit threshold. Both kept 144 timing states. The test asked three questions.
 
 1. Does the learner preserve recent experience with both sites and both types of action while it still has a chance to redirect?
 2. Does it change its ordinary preference after a real reversal and keep the old preference when the rule stays the same?
 3. Can it do this while preserving survival in both situations?
 
-A separate check would remove recent evidence from copies of the learner to see whether that evidence contributed to its later decisions. **This study awaits approval. The drawing shows possibilities, and there are no Stage 17 results.**
+The learner with recent visit information was ready more often. Its recognition advantage was **+0.619 points**, below the required +1. It lived longer on average than the cumulative learner, but the study could not establish that it preserved the opportunity to probe again in both conditions. Removing one recent observation from copies of the learner had no clear effect on recognition.
+
+The [Stage 17 results](../experiments/17-preserving-alternative-experience/NOTES.md) leave an important distinction open. Keeping a comparison available and using it to recognize change are separate achievements.
 
 ## Where the analogy ends
 

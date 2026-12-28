@@ -15,7 +15,7 @@ The table connects ideas from *The Embodied Mind* with questions developed in th
 | **History** | The same current reserve can follow a loss or a recovery. | [Stage 15](../experiments/15-reserve-trajectory/NOTES.md) separates sensitivity to that history from an improvement in timing. |
 | **Relevance** | A difference matters to a system when it affects its ongoing activity. | [Bittorio](bittorio.md) gives a minimal example. [Stage 7](../experiments/07-active-probing/README.md) separates finding a site from using its signal. |
 | **Viability** | Continuing to exist and act requires maintaining certain conditions. | [Stage 14](../experiments/14-exploration-and-viability/NOTES.md) asks whether an observation is worth its cost in energy. |
-| **Preserving alternatives** | An agent that keeps returning to one site can lose track of what happens elsewhere. | [Stage 17](../experiments/17-preserving-alternative-experience/DESIGN.md) proposes testing whether a recent comparison helps the agent recognize a change. |
+| **Preserving alternatives** | An agent that keeps returning to one site can lose track of what happens elsewhere. | [Stage 17](../experiments/17-preserving-alternative-experience/NOTES.md) tested whether a recent comparison helps the agent recognize a change. |
 | **Autonomy** | A system sustains its own organization. | The [simulator supplies the survival rule](../experiments/14-exploration-and-viability/DESIGN.md). Biological autonomy remains an open question. |
 
 ## The arena

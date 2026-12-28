@@ -4,7 +4,7 @@
 
 Enactive Probing is an independent research project built in deterministic Rust. We study how small tabular learners adapt to change in seeded environments. The simulations need no language model or external service.
 
-[Illustrated guide](docs/understanding-enactivism.md) · [Research questions](docs/research-questions.md) · [16 completed stages](#research-record) · [Run it locally](#run-it-locally)
+[Illustrated guide](docs/understanding-enactivism.md) · [Research questions](docs/research-questions.md) · [17 completed stages](#research-record) · [Run it locally](#run-it-locally)
 
 ## A quick guide to enactivism
 
@@ -26,24 +26,26 @@ In the enactive view developed by Francisco Varela, Evan Thompson and Eleanor Ro
 | **Structural coupling** | What you do shapes what you encounter. Those encounters shape what you do next. | [Stage 10](experiments/10-self-directed-reversal/README.md) · When the informative site switched, **88.82%** of learners never tried the alternative in 4,096 opportunities. |
 | **Viability** | Probing costs energy. Running out ends the chance to learn anything else. | [Stage 16](experiments/16-exploration-and-environment/NOTES.md) · Matching actions to payoffs during a decline gave **no clear survival advantage** over shuffled pairings. |
 
-**Our next question** · Can the agent learn to check the other site often enough to notice a change, yet sparingly enough to stay alive? [Stage 17 is a proposal awaiting approval.](experiments/17-preserving-alternative-experience/DESIGN.md)
+**What happened when the learner tracked recent visits?** It more often had a comparison available when the rule changed. [Stage 17](experiments/17-preserving-alternative-experience/NOTES.md) found a small improvement in recognizing the change, below the threshold set before the experiment.
 
 These experiments test specific behaviors in a simulation. We supply the survival rule. Whether an agent can develop its own sense of what matters remains open.
 
 [Meet Bittorio](docs/bittorio.md) · [Look up a term](docs/glossary.md) · [Read the Stages 10–14 review](reviews/stages-10-14/README.md)
 
-## Latest result · Did tracking the returns from exploration help survival?
+## Latest result · Can the agent preserve its ability to notice change?
 
-**Stage 16 missed its survival target.** During a decline, the learner compared returns from deliberate detours with returns from ordinary probes. A control shuffled which returns went with which action when computing that comparison. Both policies had 144 timing states and could redirect up to 64 of 4,096 probes.
+**Stage 17 missed its primary target.** We changed one input in a 144-state timing table. Policy H checks for a recent visit to the alternative. Policy A checks whether it has visited that site at least eight times in its lifetime.
 
-| Policy | Mean bouts alive | Mean lifetime (% of horizon) | Alive at the end |
-| --- | ---: | ---: | ---: |
-| A · Correctly paired returns | 1,932.05 | 47.169% | 44.722% |
-| P · Shuffled returns | 1,958.84 | 47.823% | 45.375% |
+| Policy | Ready before the boundary | Net recognition at +48 | Mean bouts alive | Collapses |
+| --- | ---: | ---: | ---: | ---: |
+| H · Recent alternative | 23.415% | 2.311 points | 1,967.79 | 142,545 |
+| A · Lifetime exposure | 16.433% | 1.692 points | 1,911.75 | 146,156 |
 
-The paired difference **A − P was −0.654 percentage points** of the 4,096-bout horizon. The 95% interval **[−1.623, +0.321]** includes zero. The study required the entire interval to exceed +2 points. A smaller benefit or disadvantage remains possible.
+Recognition rewards switching after a real reversal while retaining the old preference when nothing changed. The opposite pattern counts against it. The difference was **+0.619 points** with a paired 95% interval of **+0.351 to +0.896**. The study required the entire interval above +1 point.
 
-Each policy faced **32,768 fresh starting histories × 8 conditions = 262,144 lives**. Every collapse counted. The interval resamples 128 paired panels, keeping related lives together. [Results](experiments/16-exploration-and-environment/README.md) · [Intervals](experiments/16-exploration-and-environment/intervals.csv) · [Verification](experiments/16-exploration-and-environment/AUDIT.md)
+The agent lived longer on average than A, yet a simple rule that refreshed a missing alternative lived longer than both. Removing one recent observation did not show a clear cost to recognition. These exploratory findings leave open how much the learner benefited from preparing before the change.
+
+Each of eight policies faced 32,768 fresh roots in eight conditions. Every one of the 262,144 lives per policy counted, including collapses. [Results](experiments/17-preserving-alternative-experience/README.md) · [Interpretation](experiments/17-preserving-alternative-experience/NOTES.md) · [Verification](experiments/17-preserving-alternative-experience/AUDIT.md)
 
 ## The task
 
@@ -105,15 +107,26 @@ In exploratory comparisons, changing only the history input from deterioration t
 
 ## Stage 16 · What could the learner compare?
 
+**Stage 16 missed its survival target.** During a decline, the learner compared returns from deliberate detours with returns from ordinary probes. A control shuffled which returns went with which action when computing that comparison. Both policies had 144 timing states and could redirect up to 64 of 4,096 probes.
+
+| Policy | Mean bouts alive | Mean lifetime (% of horizon) | Alive at the end |
+| --- | ---: | ---: | ---: |
+| A · Correctly paired returns | 1,932.05 | 47.169% | 44.722% |
+| P · Shuffled returns | 1,958.84 | 47.823% | 45.375% |
+
+The paired difference **A − P was −0.654 percentage points** of the 4,096-bout horizon. The 95% interval **[−1.623, +0.321]** includes zero. The study required the entire interval to exceed +2 points. A smaller benefit or disadvantage remains possible.
+
+Each policy faced **32,768 fresh starting histories × 8 conditions = 262,144 lives**. Every collapse counted. The interval resamples 128 paired panels, keeping related lives together. [Results](experiments/16-exploration-and-environment/README.md) · [Intervals](experiments/16-exploration-and-environment/intervals.csv) · [Verification](experiments/16-exploration-and-environment/AUDIT.md)
+
 To investigate the [survival result](experiments/16-exploration-and-environment/NOTES.md), the evaluator changed the mapping, waived exploration fees and suppressed redirects in separate copies of the same histories. In 63,576 selected windows after the hidden boundary, decline tracked the mapping under both schedules. In **58,247** of those windows, the agent followed its ordinary choice every time.
 
 That left no deliberate redirect to compare with ordinary probes. **An ordinary choice can still move to the other site.** These windows alone cannot tell us whether the agent had sampled both sites before the change or whether another probe would have helped. Only 1,298 windows met the complementary schedule-dependent criterion, 13 short of the required minimum. The learner's ability to distinguish causes remains unresolved. [Breakdown](experiments/16-exploration-and-environment/breakdown.csv) · [Protocol](experiments/16-exploration-and-environment/DESIGN.md)
 
 ## Stage 17 · Can the agent keep a useful comparison available?
 
-**Proposed, awaiting written approval.** The [draft design](experiments/17-preserving-alternative-experience/DESIGN.md) replaces one input while keeping 144 timing states. Instead of using a threshold on cumulative visits to the alternative, the timing rule would check whether it visited that site in the last 11 completed probes. That tells it when an ordinary choice would leave the next 12-probe window without a sample from the other site.
+Suppose the last 12 probes visited B once and then A eleven times. Following another proposal for A would remove B from the next window. H can see that B is missing from the last 11 probes and decide whether to spend a token to revisit it.
 
-The proposal tests whether the learner keeps both sites in recent experience before an unannounced change, distinguishes reversal from sham 48 bouts later before seeing the next pulse, and preserves survival in both conditions. No Stage 17 results exist yet.
+The [approved test](experiments/17-preserving-alternative-experience/DESIGN.md) measured readiness before a silent boundary, ordinary preference 48 bouts later and survival over the full challenge. Tracking recent physical visits gave no clear recognition advantage over tracking recent redirects. The [crossover results](experiments/17-preserving-alternative-experience/NOTES.md) also show that the effect of an earlier policy depended on which policy followed it.
 
 ### A question for the ARC-AGI community
 
@@ -137,32 +150,32 @@ Compare `command`, `pulse`, `stay_active` and `stay_blind`. A stay value of 1 me
 cargo run --locked --release --features desktop --bin embodied-mind-ui
 ```
 
-The app opens on Stage 9. Select **Stage 16 · Exploration and environment** and **View archived study** to compare survival curves by condition and see the primary paired interval. Stages 14 and 15 also use archived studies. Select **Stage 13 · Command coverage** and **Run experiment** to recompute reversal and sham totals. Expand the scheduled changes to see which choices actually changed. Stage 12 compares command histories. Stage 11 displays alarm, deadline and random probe counts. Stage 10 shows the reversal and sham trajectories.
+The app opens on Stage 9. Select **Stage 17 · Preserving alternatives** and **View archived study** to compare survival curves by condition and see the primary paired interval. Stages 14–16 also use archived studies. Select **Stage 13 · Command coverage** and **Run experiment** to recompute reversal and sham totals. Expand the scheduled changes to see which choices actually changed. Stage 12 compares command histories. Stage 11 displays alarm, deadline and random probe counts. Stage 10 shows the reversal and sham trajectories.
 
 ### Check the headline result
 
-With Python 3 and NumPy, recompute the paired estimate and its interval directly from the archived life records. This checks the published numbers without retraining a policy.
+With Python 3 and NumPy, recompute the paired estimate and its interval directly from the archived life records and choice windows. This checks the published numbers without retraining a policy.
 
 ```sh
-python3 experiments/16-exploration-and-environment/check_primary.py
+python3 experiments/17-preserving-alternative-experience/check_primary.py
 ```
 
 ### Recreate the latest report
 
-With Python 3, NumPy and pandas installed, verify the Stage 16 archive and regenerate its tables.
+With Python 3, NumPy and pandas installed, verify the Stage 17 archive and regenerate its tables.
 
 ```sh
-D=experiments/16-exploration-and-environment
+D=experiments/17-preserving-alternative-experience
 (cd "$D" && shasum -a 256 -c SHA256SUMS)
-mkdir -p target/check16
+mkdir -p target/check17
 python3 "$D/audit_trace.py"
-python3 "$D/analyze.py" "$D/data" target/check16 > target/check16/README.md
-python3 "$D/check_primary.py" "$D/data" target/check16
-python3 "$D/breakdown.py" target/check16
-diff -u "$D/README.md" target/check16/README.md
+python3 "$D/analyze.py" "$D/data" target/check17
+python3 "$D/check_primary.py" "$D/data" target/check17
+python3 "$D/report.py" target/check17 > target/check17/README.md
+diff -u "$D/README.md" target/check17/README.md
 ```
 
-For a fresh simulation, follow the [Stage 16 reproduction instructions](experiments/16-exploration-and-environment/NOTES.md#reproduction), the [Stage 15 reproduction instructions](experiments/15-reserve-trajectory/NOTES.md#reproduction), the [Stage 14 reproduction instructions](experiments/14-exploration-and-viability/NOTES.md#reproduction), the [Stage 13 reproduction instructions](experiments/13-command-coverage/NOTES.md#reproduction) or the [Stage 12 instructions](experiments/12-command-and-pulse/NOTES.md#reproduction). The [Stage 11 notes](experiments/11-revisiting-alternatives/NOTES.md#reproduction) also include full export commands.
+For a fresh simulation, follow the [Stage 17 reproduction instructions](experiments/17-preserving-alternative-experience/NOTES.md#reproduction), the [Stage 16 reproduction instructions](experiments/16-exploration-and-environment/NOTES.md#reproduction), the [Stage 15 reproduction instructions](experiments/15-reserve-trajectory/NOTES.md#reproduction), the [Stage 14 reproduction instructions](experiments/14-exploration-and-viability/NOTES.md#reproduction), the [Stage 13 reproduction instructions](experiments/13-command-coverage/NOTES.md#reproduction) or the [Stage 12 instructions](experiments/12-command-and-pulse/NOTES.md#reproduction). The [Stage 11 notes](experiments/11-revisiting-alternatives/NOTES.md#reproduction) also include full export commands.
 
 <details>
 <summary>CLI commands and tests for Stages 1–10</summary>
@@ -226,7 +239,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 14 | [Can the learner tell when exploration is worth its cost?](experiments/14-exploration-and-viability/NOTES.md) · [Tables](experiments/14-exploration-and-viability/README.md) |
 | 15 | [Does the path to the same reserve change when exploration pays?](experiments/15-reserve-trajectory/NOTES.md) · [Tables](experiments/15-reserve-trajectory/README.md) · [Approved design](experiments/15-reserve-trajectory/DESIGN.md) |
 | 16 | [Did exploration or the environment drive the decline?](experiments/16-exploration-and-environment/NOTES.md) · [Tables](experiments/16-exploration-and-environment/README.md) · [Approved design](experiments/16-exploration-and-environment/DESIGN.md) |
-| 17 | [Can the agent keep an alternative available for comparison?](experiments/17-preserving-alternative-experience/DESIGN.md) · Draft awaiting written approval |
+| 17 | [Can the agent keep an alternative available for comparison?](experiments/17-preserving-alternative-experience/NOTES.md) · [Tables](experiments/17-preserving-alternative-experience/README.md) · [Approved design](experiments/17-preserving-alternative-experience/DESIGN.md) |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.
 
@@ -242,6 +255,7 @@ Each new stage starts with a design for review. Implementation and data collecti
 | [`viability.rs`](src/probing/discovery/revisit/pulse/viability.rs) | Stage 14 timing policies, finite reserves, reciprocal schedules and diagnostic futures |
 | [`trajectory.rs`](src/probing/discovery/revisit/pulse/viability/trajectory.rs) | Stage 15 history inputs, energy ledgers and equal-reserve decisions |
 | [`attribution.rs`](src/probing/discovery/revisit/pulse/viability/trajectory/attribution.rs) | Stage 16 comparative returns and controlled schedule, fee and mapping interventions |
+| [`maintenance.rs`](src/probing/discovery/revisit/pulse/viability/trajectory/attribution/maintenance.rs) | Stage 17 recency, paired choices, exchanged schedules, policy crossovers and record omissions |
 | [`src/main.rs`](src/main.rs) | Experiment CLI and CSV output |
 | [`src/bin/desktop.rs`](src/bin/desktop.rs) | egui desktop runner |
 | [`experiments/`](experiments/) | Study methods, archived runs, and analysis |
