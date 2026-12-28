@@ -177,25 +177,26 @@ The app opens on Stage 9. Select **Stage 17 · Preserving alternatives** and **V
 
 ### Check the headline result
 
-With Python 3 and NumPy, recompute the paired estimate and its interval directly from the archived life records and choice windows. This checks the published numbers without retraining a policy.
+All experiment code, archive processing, statistics and trace replay use Rust. The [research tools](research/README.md) build separately so the simulation engine keeps its standard-library build.
 
 ```sh
-python3 experiments/17-preserving-alternative-experience/check_primary.py
+cargo build --release --locked --manifest-path research/Cargo.toml --target-dir target
+target/release/research 17 primary
 ```
 
-### Recreate the latest report
+This reconstructs recognition from the recorded visits, survival and choices, then resamples whole panels. The expected H minus A estimate is **+0.619 points [0.351, 0.896]**. The interval falls short of the registered +1 point margin.
 
-With Python 3, NumPy and pandas installed, verify the Stage 17 archive and regenerate its tables.
+### Rebuild the Stage 17 analysis
+
+Use a new directory for each run. The commands below verify the archive, replay the sampled histories and reconstruct all 2,787 intervals from the raw records. The generated Markdown uses a compact table format. The [published report](experiments/17-preserving-alternative-experience/README.md) retains the original figures and interpretation.
 
 ```sh
 D=experiments/17-preserving-alternative-experience
-(cd "$D" && shasum -a 256 -c SHA256SUMS)
-mkdir -p target/check17
-python3 "$D/audit_trace.py"
-python3 "$D/analyze.py" "$D/data" target/check17
-python3 "$D/check_primary.py" "$D/data" target/check17
-python3 "$D/report.py" target/check17 > target/check17/README.md
-diff -u "$D/README.md" target/check17/README.md
+target/release/research 17 verify
+target/release/research 17 trace
+target/release/research 17 analyze "$D/data" target/check17
+cmp "$D/dashboard.csv" target/check17/dashboard.csv
+cmp "$D/survival.csv" target/check17/survival.csv
 ```
 
 For a fresh simulation, follow the [Stage 17 reproduction instructions](experiments/17-preserving-alternative-experience/NOTES.md#reproduction), the [Stage 16 reproduction instructions](experiments/16-exploration-and-environment/NOTES.md#reproduction), the [Stage 15 reproduction instructions](experiments/15-reserve-trajectory/NOTES.md#reproduction), the [Stage 14 reproduction instructions](experiments/14-exploration-and-viability/NOTES.md#reproduction), the [Stage 13 reproduction instructions](experiments/13-command-coverage/NOTES.md#reproduction) or the [Stage 12 instructions](experiments/12-command-and-pulse/NOTES.md#reproduction). The [Stage 11 notes](experiments/11-revisiting-alternatives/NOTES.md#reproduction) also include full export commands.
@@ -216,17 +217,17 @@ cargo test --locked --features desktop
 
 Stage 6 writes one row per seed, timing condition, and dwell limit, using seeds 3000–3511 by default. Stage 7 writes one row per transfer bout and arm, using acquisition seeds 4000–4511 and transfer seeds 5000–5511 by default. Stage 8 exports transfer and acquisition records under the approved, fixed seed ranges. Stage 9 exports the approved reversal study across five checkpoints or its acquisition audit. The CSVs under `experiments/` are the recorded runs. The commands above write fresh copies to the project root.
 
-Stage 10 uses fixed seed blocks and exports frozen assay summaries, online probe counts, and a trace audit. The deterministic engine and exports use Rust. The archived interval analysis uses Python with NumPy.
+Stage 10 uses fixed seed blocks and exports frozen assay summaries, online probe counts, and a trace audit. The deterministic engine and exports use Rust. The Rust archive tools reproduce the paired intervals.
 
 ```sh
-mkdir -p target/stage10
-cargo run --locked --release -- --stage 10 | gzip -n > target/stage10/assays.csv.gz
-cargo run --locked --release -- --stage 10 --diagnostics | gzip -n > target/stage10/diagnostics.csv.gz
-cargo run --locked --release -- --stage 10 --acquisition | gzip -n > target/stage10/trace.csv.gz
-python3 experiments/10-self-directed-reversal/analyze.py target/stage10
+cargo build --release --locked --bin embodied-mind-rust
+cargo build --release --locked --manifest-path research/Cargo.toml --target-dir target
+target/release/research 10 collect target/stage10
+target/release/research 10 trace target/stage10
+target/release/research 10 analyze target/stage10 target/check10
 ```
 
-Add `--trace-seed N` to the Stage 10 acquisition export to audit one root in the approved range 20000–52767.
+Use `target/release/embodied-mind-rust --stage 10 --acquisition --trace-seed N` to audit one root in the approved range 20000–52767.
 
 ```sh
 cargo run --locked --release -- --stage 1 --seed 2000 --seeds 512 --ticks 120
@@ -282,6 +283,7 @@ Each new stage starts with a design for review. Implementation and data collecti
 | [`maintenance.rs`](src/probing/discovery/revisit/pulse/viability/trajectory/attribution/maintenance.rs) | Stage 17 recency, paired choices, exchanged schedules, policy crossovers and record omissions |
 | [`src/main.rs`](src/main.rs) | Experiment CLI and CSV output |
 | [`src/bin/desktop.rs`](src/bin/desktop.rs) | egui desktop runner |
+| [Rust research tools](research/README.md) | Collection, trace replay, paired intervals and reproducibility checks |
 | [`experiments/`](experiments/) | Study methods, archived runs, and analysis |
 
 In the delayed-bait arena, controllers share one exogenous noise field within each seed. M4 disengages at 12 units of accumulated evidence and avoids the cell for 20 ticks. The fixed-dwell controls share the avoidance window. Episode fields include `ticks_alive`, which counts ticks started alive including the fatal tick, and `early_nutrient_departures`, which counts exits before the first payout. Encounters that end before a payout because of collapse or the horizon are recorded as censored.

@@ -4,13 +4,7 @@ The approval commit is e3875f8. The collection executable was built from e5fee62
 
 ## Initial replay failure and resolution
 
-The first independent trace check failed in the Python verifier at the following assertion.
-
-```text
-audit_trace.py, line 199, in trace
-    assert pay == 24 * food - 12
-AssertionError
-```
+The first independent verifier stopped on the payout assertion at line 199 of the original checker. The expected payout was 24 times the food indicator minus 12. The [Rust replay](../../research/src/trace.rs) retains this check.
 
 The checker had parsed the scalar payout from the trace, then assigned a list to that same variable when reconstructing the history. The correction renamed the local list to `settlements` and retained the payout assertion. No collected records, treatment assignments, thresholds, engine code or learned values changed. Interpretation was suspended until the assertion passed throughout the trace sample.
 

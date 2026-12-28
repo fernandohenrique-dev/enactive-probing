@@ -26,19 +26,26 @@ Written approval was registered in `2e33f58` before implementation in `f9da409`.
 
 - [Root summaries](scores.csv.gz) contain 983,040 rows. Each root has one acquisition checkpoint and seven per continuation, each scored at old and new. Branch codes 0, 1 and 2 denote acquisition, reversal and sham. Marker codes 0 and 1 denote A and B. Changed counts are cumulative across acquisition and the independently shuffled available continuation prefix. Each history records counts by command, pulse and outcome. The blind table pools commands in bin zero. Free fields summarize 32 free cases and repeat across the two marker rows. Matched stay and leave counts each have denominator 16 per command. Pair counts have denominator 32. Same-pulse pair fields on shadow sites are unused zeros.
 - [Online records](online.csv.gz) include the single acquisition and both continuations for the 32 lowest roots in each direction. World draws for both sites are audit fields. [Matched records](matched.csv.gz) give the physical probe, pulse, and nine aligned or inverted decisions on the same sample. Each snapshot has 128 probes. Layout is the scene index modulo four, and its next bit selects the old marker's side.
-- [Analysis](analyze.py) verifies all counts, marginals, assignment cells and score invariants, then reconstructs sampled histories and decisions from 557,056 online and 122,880 matched records. Bootstrap inference uses all approved roots within their strata. The nominal interval checks are pointwise. Rates and differences use full precision before rounding.
+- [Analysis](../../research/src/early.rs) verifies all counts, marginals, assignment cells and score invariants, then reconstructs sampled histories and decisions from 557,056 online and 122,880 matched records. Bootstrap inference uses all approved roots within their strata. The nominal interval checks are pointwise. Rates and differences use full precision before rounding.
 
 ## Reproduction
 
-Use Python 3 with NumPy (recorded version 1.26.4) and assertions enabled. The engine and exports use Rust. From the project root, write fresh exports to a separate directory.
+Use the [Rust archive tools](../../research/README.md) from the repository root. The following checks use the recorded Stage 12 data. Choose a new output directory for each analysis.
 
 ```sh
-mkdir -p target/stage12
-cargo run --locked --release -- --stage 12 | gzip -n > target/stage12/scores.csv.gz
-cargo run --locked --release -- --stage 12 --acquisition | gzip -n > target/stage12/online.csv.gz
-cargo run --locked --release -- --stage 12 --diagnostics | gzip -n > target/stage12/matched.csv.gz
-python3 experiments/12-command-and-pulse/analyze.py target/stage12 > target/stage12/README.md
-cargo test --locked --release --features desktop -- --include-ignored
+cargo build --release --locked --manifest-path research/Cargo.toml --target-dir target
+D=experiments/12-command-and-pulse
+target/release/research 12 trace
+target/release/research 12 analyze "$D" target/check12
 ```
 
-Add `--trace-seed 100000` to either audit command to regenerate a single approved root. For analysis of the archived files omit the directory argument.
+To repeat the approved simulation, keep the archive intact and use new directories. The Rust tools refuse to overwrite output directories.
+
+```sh
+cargo build --release --locked --bin embodied-mind-rust
+target/release/research 12 collect target/repacked12
+target/release/research 12 trace target/repacked12
+target/release/research 12 analyze target/repacked12 target/reanalysis12
+```
+
+Add `--trace-seed 100000` to the engine acquisition or diagnostics command for a single root.

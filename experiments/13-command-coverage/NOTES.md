@@ -49,7 +49,7 @@ Roots 140000–172767 are disjoint from prior experimental cohorts. Two root num
 
 The Rust fixtures compare R with the Stage 12 entry point, check the common initial snapshots and shared online draws, and reconstruct scheduled choices from past visits. Earlier tests compare the random donor with Stage 11 and check replay independence, marker symmetry and empty cells. During simulation the labelled copy must match every updated table, all matched reads and free-choice summaries. The frozen bank borrows the learner immutably. Every controlled-site blind score must equal 50%. Inverted accuracy complements aligned accuracy by construction at these sites.
 
-The [analysis](analyze.py) checks all 2,949,120 summary rows, including root order, assignment, shared acquisition, shuffle marginals, copy equality and calibration. It checks all 12,582,912 scheduled slots against their proposals, offsets, fair draws, paired sites and pre-probe counts. The 64-root trace audit independently reconstructs active, replay and blind tables, checks sampled slot counts against the history, verifies matched decisions from the stored tables, and compares shared world and assay draws across policies. Each of the four direction-by-polarity cells contributes 8,192 roots to every bootstrap draw. The 10,000 draws use PCG64 seed 132014 and linear percentile interpolation. Supporting intervals are pointwise.
+The [analysis](../../research/src/early.rs) checks all 2,949,120 summary rows, including root order, assignment, shared acquisition, shuffle marginals, copy equality and calibration. It checks all 12,582,912 scheduled slots against their proposals, offsets, fair draws, paired sites and pre-probe counts. The 64-root trace audit independently reconstructs active, replay and blind tables, checks sampled slot counts against the history, verifies matched decisions from the stored tables, and compares shared world and assay draws across policies. Each of the four direction-by-polarity cells contributes 8,192 roots to every bootstrap draw. The 10,000 draws use PCG64 seed 132014 and linear percentile interpolation. Supporting intervals are pointwise.
 
 ## Archive guide
 
@@ -65,22 +65,23 @@ The [schedule ledger](slots.csv.gz) has one row per policy, branch and root. The
 
 ## Reproduction
 
-Use Rust 2024, Python 3 and NumPy. From the repository root, verify the archived run and reproduce the interval report with the following commands.
+Use the [Rust archive tools](../../research/README.md) from the repository root. The following checks use the recorded Stage 13 data. Choose a new output directory for each analysis.
 
 ```sh
+cargo build --release --locked --manifest-path research/Cargo.toml --target-dir target
 D=experiments/13-command-coverage
-python3 "$D/analyze.py" > target-report13.md
-diff -u "$D/README.md" target-report13.md
+target/release/research 13 verify
+target/release/research 13 trace
+target/release/research 13 analyze "$D" target/check13
 ```
 
-For a fresh run choose a new output directory. The [collector](collect.py) splits the CLI streams by policy. It refuses to overwrite a directory. The two trace exports repeat the deterministic simulation for the audit sample only.
+To repeat the approved simulation, keep the archive intact and use new directories. The Rust tools refuse to overwrite output directories.
 
 ```sh
-cargo test --release --locked --features desktop -- --include-ignored
 cargo build --release --locked --bin embodied-mind-rust
-python3 "$D/collect.py" target/new-stage13
-python3 "$D/analyze.py" target/new-stage13 > target/new-stage13/report.md
-diff -u "$D/README.md" target/new-stage13/report.md
+target/release/research 13 collect target/repacked13
+target/release/research 13 trace target/repacked13
+target/release/research 13 analyze target/repacked13 target/reanalysis13
 ```
 
-For a single root use `--stage 13 --acquisition --trace-seed 140000` or replace `--acquisition` with `--diagnostics` for frozen matched decisions. Summary mode always includes every root. In the combined summary stream the ledger fields appear only on the final old-marker row of each continuation.
+The [collector](../../research/src/pack.rs) separates policy streams and their slot ledger. For a single root use `--stage 13 --acquisition --trace-seed 140000` or replace `--acquisition` with `--diagnostics` for frozen matched decisions.

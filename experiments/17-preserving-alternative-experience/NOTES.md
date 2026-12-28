@@ -61,30 +61,24 @@ Each compressed file under [data](data/) contains eight consecutive panels. The 
 
 ## Reproduction
 
-Use the locked Rust toolchain dependencies, Python 3, NumPy and pandas. Keep assertions enabled. The default checks read only the archive. Use a new directory for regenerated reports.
+Use the [Rust archive tools](../../research/README.md) from the repository root. The following checks use the recorded Stage 17 data. Choose a new output directory for each analysis.
 
 ```sh
+cargo build --release --locked --manifest-path research/Cargo.toml --target-dir target
 D=experiments/17-preserving-alternative-experience
-(cd "$D" && shasum -a 256 -c SHA256SUMS)
-python3 "$D/check_primary.py"
-python3 "$D/audit_trace.py"
-python3 "$D/analyze.py" "$D/data" target/check17
-python3 "$D/report.py" target/check17 > target/check17/README.md
-for file in dashboard.csv panels.csv survival.csv intervals.csv README.md
-do
-    cmp "$D/$file" "target/check17/$file" || exit 1
-done
+target/release/research 17 verify
+target/release/research 17 trace
+target/release/research 17 analyze "$D/data" target/check17
+cmp "$D/dashboard.csv" target/check17/dashboard.csv
+cmp "$D/survival.csv" target/check17/survival.csv
 ```
 
-For fresh simulation allow about 4 GiB beyond the checkout and build files. Both raw and packed output directories must be new.
+To repeat the approved simulation, keep the archive intact and use new directories. The Rust tools refuse to overwrite output directories.
 
 ```sh
-cargo test --release --locked --offline --features desktop
-cargo run --release --locked --offline --bin embodied-mind-rust -- --stage 17 --output target/repeat17
-python3 "$D/pack.py" target/repeat17 target/repacked17
-python3 "$D/analyze.py" target/repacked17 target/reanalysis17
-python3 "$D/check_primary.py" target/repacked17 target/reanalysis17
-python3 "$D/audit_trace.py" target/repacked17
-python3 "$D/report.py" target/reanalysis17 > target/reanalysis17/README.md
-diff -u "$D/README.md" target/reanalysis17/README.md
+cargo build --release --locked --bin embodied-mind-rust
+target/release/embodied-mind-rust --stage 17 --output target/repeat17
+target/release/research 17 pack target/repeat17 target/repacked17
+target/release/research 17 trace target/repacked17
+target/release/research 17 analyze target/repacked17 target/reanalysis17
 ```

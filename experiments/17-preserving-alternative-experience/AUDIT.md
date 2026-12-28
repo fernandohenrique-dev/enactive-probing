@@ -11,11 +11,11 @@ The off-sample release suite passed 44 library and 13 desktop tests, with three 
 - The engine verified identical paired prefixes, including death histories. H/H and A/A continuations reproduced the factual choices, observations, reserves, tokens and final learner states. Matched removals from identical cells reproduced each other.
 - The six fee interventions checked energy conservation, factual replay, fee-free identity and truncation. Only complete donors generated the set of controlled comparisons.
 - All 1,536 temporary CSVs were checked against 192 compressed shards by hashing the concatenated contents with one header per shard. A second successful comparison preceded removal of temporary duplicates.
-- The independent Python trace replay checked 32,265,787 attempts in 24,800 histories on 256 roots. It reconstructed proposals, energy, commands used in feedback, pulse, evidence updates, timing rows, selected actions and recorded continuations. Its input is the recorded world, not a regenerated random stream.
+- The original independent trace replay checked 32,265,787 attempts in 24,800 histories on 256 roots. It reconstructed proposals, energy, commands used in feedback, pulse, evidence updates, timing rows, selected actions and recorded continuations. Its input is the recorded world, not a regenerated random stream.
 
 ## Analysis corrections and final checks
 
-The initial Python analysis tried to verify both orders of the energy decomposition before constructing the second branch's fee contrast. It stopped with a missing key. Both contrasts are now computed first. No simulation or assignment changed. Two full analyses then produced byte-identical panel contributions, intervals, survival curves and dashboard rows.
+The initial analysis tried to verify both orders of the energy decomposition before constructing the second branch's fee contrast. It stopped with a missing key. Both contrasts are now computed first. No simulation or assignment changed. Two full analyses then produced byte-identical panel contributions, intervals, survival curves and dashboard rows.
 
 A draft report rounded a pooled survivor count before multiplying it by two. That could change collapse totals by one. The final report sums debit and settlement deaths directly and checks all totals against the end-of-bout survival curves. A separate read of the raw life files verified 32,768 unique roots and 262,144 distinct root–context assignments per arm, totaling 2,097,152 held-out lives and 1,151,168 collapses. The corrected Markdown reproduced byte for byte.
 

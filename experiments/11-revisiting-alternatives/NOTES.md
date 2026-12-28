@@ -21,20 +21,28 @@ After reversal, balanced stay-or-leave accuracy reached 87.49% for surprise and 
 Approval was registered in `f78faf0` before the instrument in `8ef3091`. The original three Stage 10 exports reproduced byte for byte. Off-sample fixtures checked retention, alignment with the Stage 10 trajectory, threshold timing, window budgets and common commands. The full archive contains 196,608 continuations. All 131,072 intervention continuations had exactly one redirect in each 64-bout window. An eligible surprise alarm at the last offset takes priority over deadline fallback.
 
 - `blocks.csv.gz` has one row per root, policy and continuation. Marker 0 is A and 1 is B. Zero is the missing-event code for first visits and redirects. Each checkpoint and arm stores counts over 32 frozen scenes and summed net energy. The final field contains pipe-separated redirects. Each entry lists bout, trigger, executed marker, command and ordinary returns to that marker before the next redirect or horizon, separated by colons.
-- `trace.csv.gz` covers the 32 lowest roots per direction, with the common acquisition recorded once. A score of −1 indicates fewer than 16 previous errors. Latent site draws are audit fields only. [Trace verification](verify_trace.py) independently reconstructed the rolling errors, pre-update probabilities, alarm and fallback decisions, shared worlds, commands, outcomes and recorded redirects for 1,605,632 events.
-- [Analysis](analyze.py) checks the block records and creates the tables and [offset counts](trigger-times.csv). Run both scripts with assertions enabled. Python 3 and NumPy 1.26.4 were used. All inference uses roots as the independent units. Small nonzero rates may display as 0.00% after rounding. The category counts are exact.
+- `trace.csv.gz` covers the 32 lowest roots per direction, with the common acquisition recorded once. A score of −1 indicates fewer than 16 previous errors. Latent site draws are audit fields only. [Trace verification](../../research/src/trace.rs) independently reconstructed the rolling errors, pre-update probabilities, alarm and fallback decisions, shared worlds, commands, outcomes and recorded redirects for 1,605,632 events.
+- [Analysis](../../research/src/early.rs) checks the block records and creates the tables and [offset counts](trigger-times.csv). All inference uses roots as the independent units. Small nonzero rates may display as 0.00% after rounding. The category counts are exact.
 
 ## Reproduction
 
-From the repository root, use a separate output directory for a fresh run.
+Use the [Rust archive tools](../../research/README.md) from the repository root. The following checks use the recorded Stage 11 data. Choose a new output directory for each analysis.
 
 ```sh
-mkdir -p target/stage11
-cargo run --locked --release -- --stage 11 | gzip -n > target/stage11/blocks.csv.gz
-cargo run --locked --release -- --stage 11 --acquisition | gzip -n > target/stage11/trace.csv.gz
-python3 experiments/11-revisiting-alternatives/verify_trace.py target/stage11
-python3 experiments/11-revisiting-alternatives/analyze.py target/stage11 > target/stage11/README.md
-cargo test --release --locked --features desktop -- --include-ignored
+cargo build --release --locked --manifest-path research/Cargo.toml --target-dir target
+D=experiments/11-revisiting-alternatives
+target/release/research 11 trace
+target/release/research 11 analyze "$D" target/check11
+cmp "$D/trigger-times.csv" target/check11/trigger-times.csv
 ```
 
-Use `--stage 11 --acquisition --trace-seed 60000` to regenerate one root's online events. The desktop selector recomputes all roots when Stage 11 is run.
+To repeat the approved simulation, keep the archive intact and use new directories. The Rust tools refuse to overwrite output directories.
+
+```sh
+cargo build --release --locked --bin embodied-mind-rust
+target/release/research 11 collect target/repacked11
+target/release/research 11 trace target/repacked11
+target/release/research 11 analyze target/repacked11 target/reanalysis11
+```
+
+Use `--stage 11 --acquisition --trace-seed 60000` for one online history. The desktop selector recomputes all roots.

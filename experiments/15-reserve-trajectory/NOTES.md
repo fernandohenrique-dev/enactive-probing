@@ -74,28 +74,24 @@ Each data shard suffix gives the first panel. Trace shards cover eight panels ea
 
 ## Reproduction
 
-From the repository root, use Python 3 with NumPy and pandas. The archived run used Python 3.13, NumPy 1.26.4 and pandas 2.2.1. Keep Python assertions enabled.
+Use the [Rust archive tools](../../research/README.md) from the repository root. The following checks use the recorded Stage 15 data. Choose a new output directory for each analysis.
 
 ```sh
+cargo build --release --locked --manifest-path research/Cargo.toml --target-dir target
 D=experiments/15-reserve-trajectory
-(cd "$D" && shasum -a 256 -c SHA256SUMS)
-python3 "$D/audit_trace.py"
-mkdir -p target/check15
-python3 "$D/analyze.py" "$D/data" target/check15 > target/check15/README.md
-for file in README.md constructed.csv dashboard.csv intervals.csv matching.csv.gz panels.csv survival.csv windows.csv
-do
-    cmp "$D/$file" "target/check15/$file" || exit 1
-done
+target/release/research 15 verify
+target/release/research 15 trace
+target/release/research 15 analyze "$D/data" target/check15
+cmp "$D/dashboard.csv" target/check15/dashboard.csv
+cmp "$D/survival.csv" target/check15/survival.csv
 ```
 
-For a fresh deterministic run use new paths and allow about 4 GiB for raw and compressed outputs. The CLI creates the raw directory and refuses to overwrite an existing run.
+To repeat the approved simulation, keep the archive intact and use new directories. The Rust tools refuse to overwrite output directories.
 
 ```sh
-cargo test --release --locked --offline --features desktop
-cargo run --release --locked --offline --bin embodied-mind-rust -- --stage 15 --output target/repeat15
-python3 "$D/pack.py" target/repeat15 target/repacked15
-python3 "$D/audit_trace.py" target/repacked15
-mkdir -p target/reanalysis15
-python3 "$D/analyze.py" target/repacked15 target/reanalysis15 > target/reanalysis15/README.md
-diff -u "$D/README.md" target/reanalysis15/README.md
+cargo build --release --locked --bin embodied-mind-rust
+target/release/embodied-mind-rust --stage 15 --output target/repeat15
+target/release/research 15 pack target/repeat15 target/repacked15
+target/release/research 15 trace target/repacked15
+target/release/research 15 analyze target/repacked15 target/reanalysis15
 ```

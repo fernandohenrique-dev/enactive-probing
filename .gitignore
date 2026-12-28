@@ -1,5 +1,5 @@
 # Cargo builds and local desktop bundles
-/target/
+/target
 
 # Local settings and credentials
 .env
@@ -13,7 +13,7 @@ credentials.json
 id_rsa
 id_ed25519
 
-# Operating system, editor and Python analysis files
+# Operating system, editors and local caches
 .DS_Store
 ._*
 .idea/
@@ -33,3 +33,5 @@ __pycache__/
 /stage7-trials.csv
 /assessments.csv.gz
 /acquisition.csv.gz
+
+/research/target

@@ -63,7 +63,7 @@ Written approval and the three-way correction were committed in `e3875f8` before
 
 All 1,280 temporary panel files were compared with 46 compressed archives using hashes of uncompressed content with one shared header per shard. Only the verified redundant temporary files were removed. The independent primary check reads the life records directly and resamples the panel differences without using the main analysis code.
 
-**Audit incident.** The first independent Python replay stopped at the payout assertion. The checker had overwritten the scalar current payout with a list of prior settlements. The original failed condition was `assert pay == 24 * food - 12`. Separating the two variables fixed the checker. The Rust engine, data, allocation, thresholds and statistical comparisons were unchanged. Interpretation was held until a complete replay passed. The corrected checker verified 58,946,719 records in 38,404 histories on the lowest held-out root of each direction in every panel. This sample covers 256 roots. The engine checked the labelled copy throughout and reproduced the factual donor windows on complete schedules.
+**Audit incident.** The first independent replay stopped at the payout assertion. The checker had overwritten the scalar current payout with a list of prior settlements. The original failed condition was `assert pay == 24 * food - 12`. Separating the two variables fixed the checker. The Rust engine, data, allocation, thresholds and statistical comparisons were unchanged. Interpretation was held until a complete replay passed. The corrected checker verified 58,946,719 records in 38,404 histories on the lowest held-out root of each direction in every panel. This sample covers 256 roots. The engine checked the labelled copy throughout and reproduced the factual donor windows on complete schedules.
 
 ### Archive guide
 
@@ -76,31 +76,25 @@ The practice panel is (root − 400000) divided by 256 with integer truncation. 
 
 ## Reproduction
 
-Run from the repository root with the Rust 2024 toolchain, Python 3, NumPy and pandas. Keep assertions enabled. The archive was checked using Python 3.13, NumPy 1.26.4 and pandas 2.2.1.
+Use the [Rust archive tools](../../research/README.md) from the repository root. The following checks use the recorded Stage 16 data. Choose a new output directory for each analysis.
 
 ```sh
+cargo build --release --locked --manifest-path research/Cargo.toml --target-dir target
 D=experiments/16-exploration-and-environment
-(cd "$D" && shasum -a 256 -c SHA256SUMS)
-python3 "$D/audit_trace.py"
-mkdir -p target/check16
-python3 "$D/analyze.py" "$D/data" target/check16 > target/check16/README.md
-python3 "$D/check_primary.py" "$D/data" target/check16
-python3 "$D/breakdown.py" target/check16
-for file in README.md dashboard.csv survival.csv decisions.csv.gz effects.csv.gz panels.csv intervals.csv breakdown.csv
-do
-    cmp "$D/$file" "target/check16/$file" || exit 1
-done
+target/release/research 16 verify
+target/release/research 16 trace
+target/release/research 16 analyze "$D/data" target/check16
+cmp "$D/dashboard.csv" target/check16/dashboard.csv
+cmp "$D/survival.csv" target/check16/survival.csv
+cmp "$D/breakdown.csv" target/check16/breakdown.csv
 ```
 
-For a fresh simulation allow at least 6 GiB of workspace and use new directories. The optional desktop archive opens without training. The following commands assume locally cached Rust dependencies.
+To repeat the approved simulation, keep the archive intact and use new directories. The Rust tools refuse to overwrite output directories.
 
 ```sh
-cargo test --release --locked --offline --features desktop
-cargo run --release --locked --offline --bin embodied-mind-rust -- --stage 16 --output target/repeat16
-python3 "$D/pack.py" target/repeat16 target/repacked16
-mkdir -p target/reanalysis16
-python3 "$D/analyze.py" target/repacked16 target/reanalysis16 > target/reanalysis16/README.md
-python3 "$D/audit_trace.py" target/repacked16
-python3 "$D/check_primary.py" target/repacked16 target/reanalysis16
-diff -u "$D/README.md" target/reanalysis16/README.md
+cargo build --release --locked --bin embodied-mind-rust
+target/release/embodied-mind-rust --stage 16 --output target/repeat16
+target/release/research 16 pack target/repeat16 target/repacked16
+target/release/research 16 trace target/repacked16
+target/release/research 16 analyze target/repacked16 target/reanalysis16
 ```

@@ -42,7 +42,7 @@ Exploration was optional. Across all contexts L used 46.66 redirects per life on
 
 ## Verification and limitations
 
-Written authorization and stream conventions were recorded in `b2b892e` before engine commit `0f5090b`. Off-sample fixtures checked Stage 13 acquisition and assay agreement, independent draw keys, input masking, terminal boundaries, clipping, budgets, frozen forks and memory omission. During execution the correctly labelled copy had to agree on every evidence update and assessed decision. The archive checks cover assignments, reciprocal donor prefixes, training update counts, frozen occupancy, ledger conservation, complete denominators and survival at every checkpoint. The [trace audit](audit_trace.py) reconstructed 2,584,533 records across 1,808 histories from the lowest eight roots in each direction. It verified world alignment, inputs, selected actions, pulses, evidence-based decisions, energy transitions and fork outcomes. The audit keeps the two interleaved members of each reciprocal pair separate.
+Written authorization and stream conventions were recorded in `b2b892e` before engine commit `0f5090b`. Off-sample fixtures checked Stage 13 acquisition and assay agreement, independent draw keys, input masking, terminal boundaries, clipping, budgets, frozen forks and memory omission. During execution the correctly labelled copy had to agree on every evidence update and assessed decision. The archive checks cover assignments, reciprocal donor prefixes, training update counts, frozen occupancy, ledger conservation, complete denominators and survival at every checkpoint. The [trace audit](../../research/src/trace.rs) reconstructed 2,584,533 records across 1,808 histories from the lowest eight roots in each direction. It verified world alignment, inputs, selected actions, pulses, evidence-based decisions, energy transitions and fork outcomes. The audit keeps the two interleaved members of each reciprocal pair separate.
 
 The controller repetitions follow the approved deterministic assignment. The adjacent assignment seed ranges overlap across different panel indices. Test assignment seed 142015 + i also permutes training cells for panel i + 1 where present. This shares permutation order across different label sets. Training and test worlds, root IDs, timing tables and action histories are disjoint. Intervals follow the approved panel bootstrap conditional on that allocation. No tuning, root substitution or follow-up collection was performed. The extra L versus G, R and S branch intervals are exploratory.
 
@@ -64,24 +64,24 @@ Context codes 0–3 are true and 4–7 are sham. Add 2 for high reserve and 1 fo
 
 ## Reproduction
 
-Use Rust 2024 and Python 3 with NumPy and pandas. The analysis used NumPy 1.26.4 and pandas 2.2.1. Run from the repository root. These commands verify the archive without repeating training.
+Use the [Rust archive tools](../../research/README.md) from the repository root. The following checks use the recorded Stage 14 data. Choose a new output directory for each analysis.
 
 ```sh
+cargo build --release --locked --manifest-path research/Cargo.toml --target-dir target
 D=experiments/14-exploration-and-viability
-mkdir -p target/check14
-(cd "$D" && shasum -a 256 -c SHA256SUMS)
-python3 "$D/audit_trace.py"
-python3 "$D/analyze.py" "$D/data" target/check14 > target/check14/README.md
-for f in README.md survival.csv dashboard.csv; do diff -u "$D/$f" "target/check14/$f"; done
+target/release/research 14 verify
+target/release/research 14 trace
+target/release/research 14 analyze "$D/data" target/check14
+cmp "$D/dashboard.csv" target/check14/dashboard.csv
+cmp "$D/survival.csv" target/check14/survival.csv
 ```
 
-To repeat training and all evaluations choose new raw and compressed output directories. Each worker owns complete panels. The engine and packer refuse existing output directories.
+To repeat the approved simulation, keep the archive intact and use new directories. The Rust tools refuse to overwrite output directories.
 
 ```sh
-cargo test --release --locked --features desktop
-cargo run --release --locked -- --stage 14 --output target/new14
-python3 "$D/pack.py" target/new14 target/new14-data
-python3 "$D/audit_trace.py" target/new14-data
-python3 "$D/analyze.py" target/new14-data target/new14 > target/new14/README.md
-diff -u "$D/README.md" target/new14/README.md
+cargo build --release --locked --bin embodied-mind-rust
+target/release/embodied-mind-rust --stage 14 --output target/repeat14
+target/release/research 14 pack target/repeat14 target/repacked14
+target/release/research 14 trace target/repacked14
+target/release/research 14 analyze target/repacked14 target/reanalysis14
 ```
