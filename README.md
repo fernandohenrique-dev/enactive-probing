@@ -4,7 +4,7 @@
 
 Enactive Probing is an independent research project built in deterministic Rust. We study how small tabular learners adapt to change in seeded environments. The simulations need no language model or external service.
 
-[Illustrated guide](docs/understanding-enactivism.md) · [Research questions](docs/research-questions.md) · [17 completed stages](#research-record) · [Run it locally](#run-it-locally)
+[Illustrated guide](docs/understanding-enactivism.md) · [Stage 17 results](#stage-17-results) · [Research questions](docs/research-questions.md) · [17 completed stages](#research-record) · [Run it locally](#run-it-locally)
 
 ## A quick guide to enactivism
 
@@ -26,26 +26,32 @@ In the enactive view developed by Francisco Varela, Evan Thompson and Eleanor Ro
 | **Structural coupling** | What you do shapes what you encounter. Those encounters shape what you do next. | [Stage 10](experiments/10-self-directed-reversal/README.md) · When the informative site switched, **88.82%** of learners never tried the alternative in 4,096 opportunities. |
 | **Viability** | Probing costs energy. Running out ends the chance to learn anything else. | [Stage 16](experiments/16-exploration-and-environment/NOTES.md) · Matching actions to payoffs during a decline gave **no clear survival advantage** over shuffled pairings. |
 
-**What happened when the learner tracked recent visits?** It more often had a comparison available when the rule changed. [Stage 17](experiments/17-preserving-alternative-experience/NOTES.md) found a small improvement in recognizing the change, below the threshold set before the experiment.
+**Why keep checking the other site?** A learner can become so good at using one site that it stops gathering evidence about the other. [Stage 17](#stage-17-results) asks whether the learner can keep a comparison available and use it when the world changes.
 
 These experiments test specific behaviors in a simulation. We supply the survival rule. Whether an agent can develop its own sense of what matters remains open.
 
 [Meet Bittorio](docs/bittorio.md) · [Look up a term](docs/glossary.md) · [Read the Stages 10–14 review](reviews/stages-10-14/README.md)
 
-## Latest result · Can the agent preserve its ability to notice change?
+## Stage 17 results
 
-**Stage 17 missed its primary target.** We changed one input in a 144-state timing table. Policy H checks for a recent visit to the alternative. Policy A checks whether it has visited that site at least eight times in its lifetime.
+**Tracking recent visits improved recognition by 0.619 points, below the target set before the experiment.** We changed one input in a 144-state timing table. H checks whether the agent visited the alternative in the last 11 probes. A checks whether it has visited that site at least eight times in total.
 
-| Policy | Ready before the boundary | Net recognition at +48 | Mean bouts alive | Collapses |
+We tested each history twice. In **reversal**, the informative site changed without warning. In **sham**, it stayed the same. After 48 bouts, we checked which site the agent would choose before seeing the next pulse.
+
+| Policy | Ready before a possible change | Net recognition at 48 bouts | Mean bouts alive | Collapses |
 | --- | ---: | ---: | ---: | ---: |
-| H · Recent alternative | 23.415% | 2.311 points | 1,967.79 | 142,545 |
-| A · Lifetime exposure | 16.433% | 1.692 points | 1,911.75 | 146,156 |
+| H · Recent visits | 23.415% | 2.311 points | 1,967.79 | 142,545 |
+| A · Cumulative visits | 16.433% | 1.692 points | 1,911.75 | 146,156 |
 
-Recognition rewards switching after a real reversal while retaining the old preference when nothing changed. The opposite pattern counts against it. The difference was **+0.619 points** with a paired 95% interval of **+0.351 to +0.896**. The study required the entire interval above +1 point.
+A **ready** agent was alive, had a redirect token left and had sampled both sites using both ordinary probes and redirects across the last 12 bouts.
 
-The agent lived longer on average than A, yet a simple rule that refreshed a missing alternative lived longer than both. Removing one recent observation did not show a clear cost to recognition. These exploratory findings leave open how much the learner benefited from preparing before the change.
+**Net recognition** counts pairs that switched after a real change and kept the old preference in sham, then subtracts pairs with the opposite pattern. We report the difference per 100 assigned pairs. A switch required an initial preference for the old site, a visit to the other site and a subsequent preference for it. All other pairs, including ties and deaths before assessment, scored zero.
 
-Each of eight policies faced 32,768 fresh roots in eight conditions. Every one of the 262,144 lives per policy counted, including collapses. [Results](experiments/17-preserving-alternative-experience/README.md) · [Interpretation](experiments/17-preserving-alternative-experience/NOTES.md) · [Verification](experiments/17-preserving-alternative-experience/AUDIT.md)
+The paired 95% interval for H − A was **+0.351 to +0.896 points**. The approved test required the entire interval above +1. All further comparisons are exploratory, including the [policy crossover](#what-happened-when-we-swapped-policies).
+
+H lived about 56 bouts longer than A on average. A simple rule that automatically revisited a missing alternative lived longer than either learner, averaging **2,222.63 bouts**. The evidence was inconclusive on whether H preserved the capacity to explore again in both conditions.
+
+We evaluated eight policies on 32,768 fresh starting histories in eight conditions each. All **2,097,152 lives** counted, including **1,151,168 collapses**. [Full results](experiments/17-preserving-alternative-experience/README.md) · [Interpretation](experiments/17-preserving-alternative-experience/NOTES.md) · [Verification](experiments/17-preserving-alternative-experience/AUDIT.md)
 
 ## The task
 
@@ -126,11 +132,26 @@ That left no deliberate redirect to compare with ordinary probes. **An ordinary 
 
 Suppose the last 12 probes visited B once and then A eleven times. Following another proposal for A would remove B from the next window. H can see that B is missing from the last 11 probes and decide whether to spend a token to revisit it.
 
-The [approved test](experiments/17-preserving-alternative-experience/DESIGN.md) measured readiness before a silent boundary, ordinary preference 48 bouts later and survival over the full challenge. Tracking recent physical visits gave no clear recognition advantage over tracking recent redirects. The [crossover results](experiments/17-preserving-alternative-experience/NOTES.md) also show that the effect of an earlier policy depended on which policy followed it.
+In the [approved study](experiments/17-preserving-alternative-experience/DESIGN.md), tracking recent physical visits gave no clear recognition advantage over tracking recent redirects. Removing the latest observation of the alternative from a copy of the learner also showed no clear recognition loss. The contribution of that particular observation remains unresolved.
+
+### What happened when we swapped policies?
+
+We copied each agent's state immediately before the hidden boundary. Each copy kept its observations, energy and remaining exploration budget. We then let either H or A choose when to explore for the next 48 bouts.
+
+| Policy that built the history | Continue with A | Continue with H |
+| --- | ---: | ---: |
+| A · Cumulative visits | 1.692 | **5.298** |
+| H · Recent visits | **5.233** | 2.311 |
+
+*Net recognition points per 100 assigned pairs. Higher scores indicate more switches specific to a real change.*
+
+**Both mixed sequences scored higher than either uninterrupted policy.** When A took over, a history built by H scored 3.541 points higher than one built by A. When H took over, the same comparison went the other way, by 2.987 points. [Paired comparisons and limits](experiments/17-preserving-alternative-experience/NOTES.md#what-did-the-history-contribute)
+
+The evaluator chose the exact moment of the handoff in both reversal and sham. The agent never chose when to switch policies. Earlier behavior also changed the resources and evidence each copy inherited. Which of these differences explains the gain remains open.
 
 ### A question for the ARC-AGI community
 
-**What transfer test would distinguish a learner that maintains a useful comparison from one that simply checks the other site on a timer?** The percentages here measure behavior in this two-site arena. The connection to ARC-AGI is a shared question about generalization from limited experience. This project has no ARC-AGI benchmark score.
+**How would you test whether a new policy makes better use of earlier experience, or whether interrupting a familiar routine is enough to improve adaptation?** These results describe our two-site simulation. The connection to ARC-AGI is a shared question about generalization from limited experience. This project has no ARC-AGI benchmark score.
 
 ## Run it locally
 
