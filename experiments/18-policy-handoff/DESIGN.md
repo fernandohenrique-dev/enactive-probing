@@ -1,6 +1,6 @@
 # Stage 18 · Why does switching policies help?
 
-**Draft v0.1 · Awaiting written approval.** This document proposes an experiment. No Stage 18 implementation, fixtures, allocation, simulation or analysis may begin until approval is recorded here. Changes to these decisions require renewed approval.
+**Approved v0.2.** The project owner gave written approval for Stage 18 v0.2, including both read-only diagnostics, and authorized implementation and execution in pure Rust on the external drive. All assigned roots remain in the denominator, including collapses. Changes to these decisions require renewed approval.
 
 ## What needs explaining
 
@@ -64,7 +64,7 @@ Let XY denote the mean score for prefix X followed by Y. Compute all differences
 
 ## 4. Locate the source of the gain
 
-These short diagnostic copies end before decision b+48. No training or adaptation of the timing policy occurs. Keep the full assigned denominator for every contrast. The following tests cannot rescue a failed primary comparison.
+The short diagnostic copies end before decision b+48. No training or adaptation of the timing policy occurs. Keep the full assigned denominator for every contrast. The two read-only diagnostics use recorded states from existing sequences. They have no decision thresholds and add no learned capacity, training lives, rewards, sensory inputs or executed probes. The following tests cannot rescue a failed primary comparison.
 
 ### Is changing the input enough?
 
@@ -80,6 +80,20 @@ For each actual prefix X, evaluate the following four lookups from b through b+4
 Reuse the uninterrupted and crossed records for 00 and 11. Report 01−00 and 11−10 for the input, 10−00 and 11−01 for the table, and 11−10−01+00 for their interaction. Average equally over prefix families and show both families separately. Verify both paths sum to C. Call a component consistently beneficial only if both of its ordered increments clear +0.5 points. If only the joint change works, report the interaction and the uncertainty of each increment. The hybrids expose tables to inputs with different training meanings. They test lookup sensitivity and cannot establish independent psychological mechanisms.
 
 Record the first action disagreement against 00 on the still-identical history, both exposure values, table gaps, row counts, ties, tokens, direction of action change, marker reached and feedback availability. Report unsupported lookups with either action untried. Partition assigned score differences by first disagreement at offsets 0–11, 12–47 or never, with separate unavailable cases. Identical actions throughout must give identical trajectories and scores. Record ordinary versus redirected visits, paid cost, new-site samples, preference changes without visits, and stay/leave accuracy after probing. Distinguish alive-and-correct over all assigned lives from accuracy among survivors.
+
+### Does the timing decision directly use observations from before the handoff?
+
+On the still-identical history immediately before the first action disagreement, repeat each reader's lookup twice using its own frozen table and exposure rule. Apply this to each comparison against 00 above and to each named replacement against its uninterrupted continuation. The first lookup uses the full exposure history. The second excludes observations completed before b from the exposure calculation only. For A, subtract all acquisition and pre-b challenge observations before applying the cumulative threshold. For H, use the eligible post-b entries among the last 11 completed challenge observations, without filling vacated slots. Evaluate both using the same current ordinary proposal and the same reserve, price, return comparison and token count. Apply the existing tie and empty-budget rules. Record the full and restricted bit, raw table preference and effective timing recommendation for each reader. Count bit flips and effective decision flips separately and record whether the original disagreement remains under the two restricted lookups. These are evaluator queries on the recorded state. They never substitute an action or change an observation, trajectory or random draw.
+
+Classify each lookup by whether fewer than 11 or at least 11 post-b challenge observations have completed before it. Once 11 have completed, H's full and restricted exposure inputs must match. A can still depend on cumulative experience from before b. To assess later disagreement even for pairs that diverged early, also query both readers on each recorded uninterrupted state through b+47 once its recent window contains 11 post-b observations. Use the same full and restricted lookups on that shared state. Label these as comparisons on the uninterrupted trajectory. Report later disagreements that survive restricting both readers, and later disagreements sensitive to A's cumulative input. Other coordinates can still reflect earlier experience. The diagnostic measures direct sensitivity to the exposure bit at a fixed state.
+
+For each comparison and world, report the proportion of all assigned cases with a first disagreement and with each type of flip. At the later lookups, report assignment-level occurrence and the number of eligible snapshots. List unavailable reasons separately, including a dead prefix, a lookup ending at death or the cutoff before any disagreement, and failure to reach 11 completed observations for the later check. Distinguish a live trajectory with no disagreement through the cutoff from an early terminal trajectory. Show rates conditional on an available lookup alongside the assigned-denominator rates. Unavailable lookups receive no event credit and are never recorded as observed agreements.
+
+### How much does each replacement change the action recommendation?
+
+For each actual prefix X, take the recorded states immediately before every pre-handoff challenge decision and the common boundary state just before decision b and any reversal feedback. Query X, Y, X′ and Y′ on each identical state using each policy's own frozen table and exposure rule. Query each shared state once across the two worlds. Compare each replacement against X and directly compare the two independent replacements. Report the earlier snapshots and the boundary snapshot separately so that long prefixes do not dominate the boundary comparison. Acquisition contributes only through the recorded state, with no additional recommendations sampled during acquisition.
+
+Report raw preference and effective recommendation disagreement rates, including follow → redirect and redirect → follow. Record each policy's exposure bit, counts for both actions in the queried row, whether either action was untried, the value gap, ties and the exact remaining exploration budget. Summarize disagreements by both-lookups-supported versus either unsupported, tie status and token band, distinguishing zero tokens. Report available snapshots and assignments, full-assignment rates of any disagreement for each comparison, and snapshot rates conditional on availability. For the boundary summary keep dead prefixes in the assigned denominator and report their unavailable lookups separately. Report paired differences in disagreement rates between independent cross-family and same-family replacements by prefix family and physical reversal direction. Use these summaries to assess whether the family-specific outcome accompanies a larger change in action recommendations. The comparison is descriptive and adds no criterion for a family-specific effect.
 
 ### Do inherited resources account for the pattern?
 
@@ -110,13 +124,13 @@ A positive G with lower limit >+0.5 and F entirely inside ±0.5 would support ge
 
 ## 6. Audit and approval
 
-Before any full run after approval, validate identical clone replay, exact 00/11 recovery, branch identity before feedback, no changes during assays, independent table provenance, unchanged model size, arithmetic of both decomposition paths, pre-boundary death, b=1 and b=256, ties, exhausted budgets, fatal debit and settlement. Stop on any mismatch. Use deterministic panel shards on external storage, verify decompressed contents, retain hashes, assignment and death ledgers, panel summaries and complete traces for the lowest held-out root in each direction per panel. Independently reconstruct the primary from visit, lifetime and assay streams. Preserve negative outcomes and report all deviations before interpretation.
+Before any full run after approval, validate identical clone replay, exact 00/11 recovery, branch identity before feedback, no changes during assays, independent table provenance, unchanged model size, arithmetic of both decomposition paths, pre-boundary death, b=1 and b=256, ties, exhausted budgets, fatal debit and settlement. Verify that recorded actions and trajectories agree with the read-only diagnostics enabled and disabled. Check H at 10 and 11 completed post-b observations, the subtraction of acquisition and pre-b visits for A, recovery of each executed policy's recommendation on its own available shared state, and accounting for unavailable lookups. Stop on any mismatch. Use deterministic panel shards on external storage, verify decompressed contents, retain hashes, assignment and death ledgers, panel summaries and complete traces for the lowest held-out root in each direction per panel. Independently reconstruct the primary from visit, lifetime and assay streams. Preserve negative outcomes and report all deviations before interpretation.
 
 ### Four decisions requested in writing
 
 1. Approve the reciprocal crossover C at +48 with a +1 point margin, both directions of policy exchange, the sham and survival safeguards, and all assigned roots retained.
 2. Approve independent same-family and other-family replacements within each panel to separate general disruption from family-specific benefit.
-3. Approve the three short diagnostics for table versus input, common starting resources and equal-duration delayed switching, with their stated limitations.
+3. Approve the three short diagnostics for table versus input, common starting resources and equal-duration delayed switching, plus the two read-only refinements for inherited observations and the magnitude of action disagreement.
 4. Approve the fresh allocation, paired inference, 144-state ceiling, Rust-only toolchain and external storage plan. The agent never selects the handoff.
 
-**Status remains pending.** Record the approved revision and any amendments here before writing Stage 18 code or generating data.
+**Approval recorded.** The owner approved all four decisions and both diagnostic refinements before implementation or collection.
