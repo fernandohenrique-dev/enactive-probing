@@ -4,7 +4,7 @@
 
 Enactive Probing is an independent research project built in deterministic Rust. We study how small tabular learners adapt to change in seeded environments. The simulations need no language model or external service.
 
-[Illustrated guide](docs/understanding-enactivism.md) · [Stage 17 results](#stage-17-results) · [Research questions](docs/research-questions.md) · [17 completed stages](#research-record) · [Run it locally](#run-it-locally)
+[Illustrated guide](docs/understanding-enactivism.md) · [Stage 18 results](experiments/18-policy-handoff/README.md) · [Research questions](docs/research-questions.md) · [18 completed stages](#research-record) · [Run it locally](#run-it-locally)
 
 ## A quick guide to enactivism
 
@@ -149,7 +149,7 @@ We copied each agent's state immediately before the hidden boundary. Each copy k
 
 The evaluator chose the exact moment of the handoff in both reversal and sham. The agent never chose when to switch policies. Earlier behavior also changed the resources and evidence each copy inherited. Which of these differences explains the gain remains open.
 
-[Stage 18 draft for review](experiments/18-policy-handoff/DESIGN.md) asks whether switching families helps more than replacing a policy with an independently trained version of itself. The proposed test keeps 144 timing states and awaits written approval.
+[Stage 18](experiments/18-policy-handoff/README.md) reproduced the crossover on fresh roots. Switching improved net recognition by 3.66 points [3.23, 4.09], while false switches in sham rose by 1.90 points [1.61, 2.20], exceeding the registered +1 ceiling. Independent same-family replacements also improved recognition.
 
 ### A question for the ARC-AGI community
 
@@ -264,6 +264,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 15 | [Does the path to the same reserve change when exploration pays?](experiments/15-reserve-trajectory/NOTES.md) · [Tables](experiments/15-reserve-trajectory/README.md) · [Approved design](experiments/15-reserve-trajectory/DESIGN.md) |
 | 16 | [Did exploration or the environment drive the decline?](experiments/16-exploration-and-environment/NOTES.md) · [Tables](experiments/16-exploration-and-environment/README.md) · [Approved design](experiments/16-exploration-and-environment/DESIGN.md) |
 | 17 | [Can the agent keep an alternative available for comparison?](experiments/17-preserving-alternative-experience/NOTES.md) · [Tables](experiments/17-preserving-alternative-experience/README.md) · [Approved design](experiments/17-preserving-alternative-experience/DESIGN.md) |
+| 18 | [Why does switching policies help?](experiments/18-policy-handoff/README.md) · [Approved design](experiments/18-policy-handoff/DESIGN.md) · [Reproduction](experiments/18-policy-handoff/NOTES.md) |
 | 18 | [Why does switching policies help?](experiments/18-policy-handoff/DESIGN.md) · Draft awaiting written approval |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.

@@ -1,6 +1,8 @@
 //! Standalone Rust archive tools. No link to the simulator or its random streams.
 mod decisions;
 mod early;
+mod handoff;
+mod handoff_archive;
 mod late;
 mod maintenance;
 mod pack;
@@ -99,6 +101,17 @@ fn main() -> Result {
         return Err(usage.into());
     }
     let stage = args[0].parse::<usize>().map_err(|_| usage)?;
+    if stage == 18 && args.len() == 4 {
+        match args[1].as_str() {
+            "visits" => return handoff_archive::visits(Path::new(&args[2]), Path::new(&args[3])),
+            "pack" => return handoff_archive::pack(Path::new(&args[2]), Path::new(&args[3])),
+            "primary" => return handoff_archive::primary(Path::new(&args[2]), Path::new(&args[3])),
+            _ => (),
+        }
+    }
+    if stage == 18 && args.len() == 4 && args[1] == "analyze" {
+        return handoff::analyze(Path::new(&args[2]), Path::new(&args[3]));
+    }
     if !(10..=17).contains(&stage) {
         return Err(usage.into());
     }

@@ -54,7 +54,7 @@ For a fresh collection, build the engine with `cargo build --locked --release --
 - [Stage 17](src/maintenance.rs) reconstructs each numerator and denominator, including the crossover, omission and energy interventions. The [report](src/report.rs) uses unrounded interval limits.
 - [Resampling](src/stats.rs) uses the recorded PCG64 seeds and 10,000 paired draws with linear percentiles. In Stages 14–17 the unit is the whole training panel. Ratio estimates resample numerator and denominator together.
 
-These are reproducibility checks on existing evidence. They cannot establish independent replication, explain the exploratory crossover or authorize another stage. The [Stage 18 proposal](../experiments/18-policy-handoff/DESIGN.md) remains separate.
+For the Stage 18 collection, matched replay, panel analysis and archive commands, see [Stage 18 reproduction](../experiments/18-policy-handoff/NOTES.md).
 
 ## Tests
 

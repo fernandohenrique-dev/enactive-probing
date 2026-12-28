@@ -18,6 +18,7 @@ mod revisit_csv;
 
 const HELP: &str = "Embodied Mind — delayed-bait arena
 
+Stage 18: embodied-mind-rust --stage 18 --output NEW_DIRECTORY
 Stage 17: embodied-mind-rust --stage 17 --output NEW_DIRECTORY
 Stage 16: embodied-mind-rust --stage 16 --output NEW_DIRECTORY
 Stage 15: embodied-mind-rust --stage 15 --output NEW_DIRECTORY
@@ -512,13 +513,25 @@ fn write_pairs(out: &mut impl Write, options: Options) -> io::Result<()> {
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
+    if args.len() == 5 && args[..3] == ["--stage", "18", "--replay"] {
+        use probing::discovery::revisit::pulse::viability::trajectory::attribution::maintenance::handoff::replay;
+        return match replay::run(args[3].as_ref(), args[4].as_ref()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("{error}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if args.len() == 4
         && args[0] == "--stage"
-        && matches!(args[1].as_str(), "14" | "15" | "16" | "17")
+        && matches!(args[1].as_str(), "14" | "15" | "16" | "17" | "18")
         && args[2] == "--output"
     {
         use probing::discovery::revisit::pulse::viability;
-        let run = if args[1] == "17" {
+        let run = if args[1] == "18" {
+            viability::trajectory::attribution::maintenance::handoff::run
+        } else if args[1] == "17" {
             viability::trajectory::attribution::maintenance::run
         } else if args[1] == "16" {
             viability::trajectory::attribution::run

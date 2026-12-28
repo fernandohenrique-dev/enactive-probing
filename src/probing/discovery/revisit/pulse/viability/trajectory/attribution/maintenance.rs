@@ -1,6 +1,7 @@
 //! Stage 17. Only the exposure bit enters the shared timing table. The
 //! recorder owns evaluator-only copies, never consulted by the controller.
 use super::*;
+pub mod handoff;
 const ARM: [&str; 8] = ["H", "A", "D", "H1", "K", "Y", "G", "R"];
 const RECENT: usize = 256;
 const PAIR: Sensor = Sensor::Pairing(Kind::Actual);
