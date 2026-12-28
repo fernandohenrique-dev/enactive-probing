@@ -1,5 +1,6 @@
 //! Stage 16. Timing sees comparative returns only. The controlled copies below
 //! are run after both main lives and have no route back into learning.
+pub mod maintenance;
 use super::*;
 
 const SHUFFLE: u64 = 0x1601_0000_0000_0000;
@@ -19,7 +20,7 @@ fn pack(delta: i32, redirect: bool, pay: i16) -> f64 {
 }
 fn unpack(value: f64) -> (i32, bool, i32) {
     let x = value as i32;
-    ((x & 31) - 18, x & 32 != 0, ((x >> 6) - 1) * 12)
+    ((x & 31) - 18, x & 32 != 0, (((x >> 6) & 3) - 1) * 12)
 }
 pub(in crate::probing::discovery::revisit::pulse::viability) fn push(
     h: &mut Errors,

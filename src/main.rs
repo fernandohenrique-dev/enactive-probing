@@ -18,6 +18,7 @@ mod revisit_csv;
 
 const HELP: &str = "Embodied Mind — delayed-bait arena
 
+Stage 17: embodied-mind-rust --stage 17 --output NEW_DIRECTORY
 Stage 16: embodied-mind-rust --stage 16 --output NEW_DIRECTORY
 Stage 15: embodied-mind-rust --stage 15 --output NEW_DIRECTORY
 Stage 14: embodied-mind-rust --stage 14 --output NEW_DIRECTORY
@@ -513,11 +514,13 @@ fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
     if args.len() == 4
         && args[0] == "--stage"
-        && matches!(args[1].as_str(), "14" | "15" | "16")
+        && matches!(args[1].as_str(), "14" | "15" | "16" | "17")
         && args[2] == "--output"
     {
         use probing::discovery::revisit::pulse::viability;
-        let run = if args[1] == "16" {
+        let run = if args[1] == "17" {
+            viability::trajectory::attribution::maintenance::run
+        } else if args[1] == "16" {
             viability::trajectory::attribution::run
         } else if args[1] == "15" {
             viability::trajectory::run

@@ -6,7 +6,7 @@ use std::{
     io::{self, BufWriter, Write},
     path::Path,
 };
-use trajectory::{Audit, Sensor};
+use trajectory::{Audit, Sensor, attribution::maintenance::Recorder as Stage17Recorder};
 type Writer = BufWriter<File>;
 const STATES: usize = 144;
 const SWITCH: u64 = 0x1401_0000_0000_0000;
@@ -343,6 +343,8 @@ enum Mode<'a> {
     Train(&'a mut Table),
     Frozen(&'a Table, &'a mut [u64; STATES]),
     Greedy,
+    Rigid,
+    Resume(&'a Table),
     Yoked(&'a [usize]),
     Reference,
     Spatial,
@@ -366,20 +368,39 @@ fn simulate(
     w: &World,
     k: usize,
     arm: &str,
+    mode: Mode,
+    sensor: Sensor,
+    audit: Option<&mut Audit>,
+    snapshot: Option<&trajectory::Snapshot>,
+    trace: &mut impl Write,
+) -> io::Result<Life> {
+    simulate_logged(w, k, arm, mode, sensor, audit, snapshot, trace, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn simulate_logged(
+    w: &World,
+    k: usize,
+    arm: &str,
     mut mode: Mode,
     sensor: Sensor,
     mut audit: Option<&mut Audit>,
     snapshot: Option<&trajectory::Snapshot>,
     trace: &mut impl Write,
+    mut recorder: Option<&mut Stage17Recorder>,
 ) -> io::Result<Life> {
     let (mut h, start, end) = match mode {
+        Mode::Resume(_) => {
+            let x = snapshot.unwrap();
+            (x.h.clone(), x.t, x.t + 47)
+        }
         Mode::Fork(_, h, _) => {
             let t = snapshot.map_or(33, |x| x.t);
             (h.clone(), t, t + 255)
         }
         _ => (w.pre.clone(), 1, H),
     };
-    let measure = !matches!(mode, Mode::Train(_) | Mode::Fork(..));
+    let measure = !matches!(mode, Mode::Train(_) | Mode::Fork(..) | Mode::Resume(_));
     let initial = snapshot.map_or(reserve(k), |x| x.energy);
     if sensor != Sensor::Legacy && snapshot.is_none() {
         h.errors = Errors::default();
@@ -411,7 +432,11 @@ fn simulate(
         } else if let Sensor::Pairing(kind) = sensor {
             let (code, reason) = kind.read(&h.errors, price(k), w.b.root, t);
             l.reasons[reason] += 1;
-            Sensor::index(code, l.energy, price(k), h.visits[alt], tokens)
+            let exposure = match recorder.as_deref_mut() {
+                Some(log) => log.before(w, t, &h, &l, tokens, proposal, reason),
+                None => h.visits[alt],
+            };
+            Sensor::index(code, l.energy, price(k), exposure, tokens)
         } else {
             sensor.row(&h.errors, l.energy, price(k), h.visits[alt], tokens)
         };
@@ -444,6 +469,8 @@ fn simulate(
                 (q.action(s) == 1).then_some(alt)
             }
             Mode::Greedy => None,
+            Mode::Rigid => (tokens > 0 && (s / 9) % 2 == 0).then_some(alt),
+            Mode::Resume(q) => (q.action(s) == 1).then_some(alt),
             Mode::Yoked(times) => (times.get(l.slots.len()) == Some(&t)).then_some(alt),
             Mode::Reference => d.slot.map(|_| alt),
             Mode::Spatial => d.slot,
@@ -500,6 +527,9 @@ fn simulate(
         } else {
             None
         };
+        if let Some(log) = recorder.as_deref_mut() {
+            log.after(w, t, &mut h, &l, tokens, proposal, a, obs);
+        }
         if t == start {
             l.after_first = l.energy;
             if snapshot.is_some() {

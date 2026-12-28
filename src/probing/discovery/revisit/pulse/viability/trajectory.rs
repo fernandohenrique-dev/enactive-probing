@@ -70,8 +70,9 @@ pub(super) struct FirstProbe {
     pub energy: i32,
     pub delta: f64,
 }
+#[derive(Clone)]
 pub(super) struct Snapshot {
-    h: Mind,
+    pub(super) h: Mind,
     pub t: usize,
     pub energy: i32,
     pub tokens: usize,
