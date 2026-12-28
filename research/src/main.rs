@@ -7,6 +7,7 @@ mod late;
 mod maintenance;
 mod pack;
 mod report;
+mod stage19;
 mod stats;
 mod trace;
 mod training;
@@ -101,6 +102,15 @@ fn main() -> Result {
         return Err(usage.into());
     }
     let stage = args[0].parse::<usize>().map_err(|_| usage)?;
+    if stage == 19 && args.len() == 3 && args[1] == "report" {
+        return stage19::review::write(Path::new(&args[2]));
+    }
+    if stage == 19 && args.len() == 3 && args[1] == "audit" {
+        return stage19::accounting::run(Path::new(&args[2]));
+    }
+    if stage == 19 && args.len() == 4 && args[1] == "analyze" {
+        return stage19::run(Path::new(&args[2]), Path::new(&args[3]));
+    }
     if stage == 18 && args.len() == 4 {
         match args[1].as_str() {
             "visits" => return handoff_archive::visits(Path::new(&args[2]), Path::new(&args[3])),

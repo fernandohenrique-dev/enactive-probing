@@ -333,7 +333,7 @@ struct State {
     energy: i32,
     tokens: i32,
 }
-fn value(e: &Evidence, i: usize) -> f64 {
+pub(super) fn value(e: &Evidence, i: usize) -> f64 {
     let [a, b, c, d] = std::array::from_fn(|j| e[4 * i + j] as f64);
     let total = a + b + c + d + 2.;
     (a + b + 1.) / total * (12. * (b - a) / (a + b + 2.)).max(0.)
