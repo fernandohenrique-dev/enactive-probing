@@ -513,6 +513,16 @@ fn write_pairs(out: &mut impl Write, options: Options) -> io::Result<()> {
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
+    if args.len() == 5 && args[..2] == ["--stage", "20"] {
+        use probing::discovery::revisit::pulse::viability::trajectory::attribution::maintenance::handoff::temporal;
+        return match temporal::run(&args[2], args[3].as_ref(), args[4].as_ref()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if args.len() == 5 && args[..3] == ["--stage", "18", "--replay"] {
         use probing::discovery::revisit::pulse::viability::trajectory::attribution::maintenance::handoff::replay;
         return match replay::run(args[3].as_ref(), args[4].as_ref()) {

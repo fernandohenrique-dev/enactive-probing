@@ -9,6 +9,7 @@ mod pack;
 mod report;
 mod stage19;
 mod stats;
+mod temporal;
 mod trace;
 mod training;
 use flate2::read::MultiGzDecoder;
@@ -102,6 +103,9 @@ fn main() -> Result {
         return Err(usage.into());
     }
     let stage = args[0].parse::<usize>().map_err(|_| usage)?;
+    if stage == 20 {
+        return temporal::run(&args[1..]);
+    }
     if stage == 19 && args.len() == 4 && args[1] == "clarify" {
         return stage19::inference::clarify(Path::new(&args[2]), Path::new(&args[3]));
     }

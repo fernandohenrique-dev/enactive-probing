@@ -1,0 +1,117 @@
+//! Archive validation uses only the exported fields, independent of the simulator.
+use super::*;
+mod audit;
+mod inference;
+use flate2::{Compression, write::GzEncoder};
+const NAMES: [&str; 6] = ["assays", "life", "offers", "outcomes", "trace", "visits"];
+fn tables18(stage: &Path, manifest: &Path) -> Result {
+    let expected = fs::read_to_string(manifest)?;
+    for i in 0..128 {
+        let name = format!("{i:03}-tables.csv.gz");
+        let f = stage.join("data").join(&name);
+        let raw = stage.join("raw").join(format!("{i:03}-tables.csv"));
+        let packed = digest(File::open(&f)?)?;
+        assert!(expected.lines().any(|l| l == format!("{packed}  {name}")));
+        let hash = digest(input(&f)?)?;
+        assert_eq!(hash, digest(File::open(&raw)?)?);
+        let mut seen = [[false; 144]; 4];
+        assert_eq!(
+            rows(raw, |_, r| {
+                assert_eq!((n(r[0]), n(r[2])), (i, 256));
+                let c = ["A", "H", "Ap", "Hp"]
+                    .iter()
+                    .position(|v| *v == r[1])
+                    .unwrap();
+                assert!(!std::mem::replace(&mut seen[c][n(r[3])], true));
+                for v in &r[4..6] {
+                    assert!(v.parse::<f64>().unwrap().is_finite());
+                }
+            })?,
+            576
+        );
+        println!("{i:03} {packed} {hash}");
+    }
+    Ok(())
+}
+fn pack_panel(src: &Path, dest: &Path, i: usize) -> io::Result<()> {
+    let mut log = output(&dest.join(format!("{i:03}-manifest.csv")))?;
+    writeln!(
+        log,
+        "stream,raw_bytes,packed_bytes,raw_sha256,packed_sha256"
+    )?;
+    for name in NAMES {
+        let source = src.join(format!("{i:03}-{name}.csv"));
+        let packed = dest.join(format!("{i:03}-{name}.csv.gz"));
+        let mut gz = GzEncoder::new(output(&packed)?, Compression::fast());
+        let sz = io::copy(&mut BufReader::new(File::open(&source)?), &mut gz)?;
+        gz.finish()?.flush()?;
+        let hash = digest(File::open(source)?)?;
+        assert_eq!(hash, digest(input(&packed)?)?);
+        writeln!(
+            log,
+            "{name},{sz},{},{hash},{}",
+            packed.metadata()?.len(),
+            digest(File::open(packed)?)?
+        )?;
+    }
+    log.flush()
+}
+fn pack(src: &Path, dest: &Path, count: usize) -> Result {
+    fs::create_dir(dest)?;
+    std::thread::scope(|scope| -> io::Result<()> {
+        let jobs: Vec<_> = (0..count.min(6))
+            .map(|lane| {
+                scope.spawn(move || -> io::Result<()> {
+                    for i in (lane..count).step_by(6) {
+                        pack_panel(src, dest, i)?;
+                    }
+                    Ok(())
+                })
+            })
+            .collect();
+        for j in jobs {
+            j.join().unwrap()?;
+        }
+        Ok(())
+    })?;
+    Ok(())
+}
+pub fn run(args: &[String]) -> Result {
+    match args {
+        [op, src, dest, mode] if op == "analyze" => {
+            let bench = match mode.as_str() {
+                "bench" => true,
+                "full" => false,
+                _ => return Err("expected bench or full".into()),
+            };
+            let dest = Path::new(dest);
+            fs::create_dir(dest)?;
+            let mut summary = audit::Summary::default();
+            let mut panels = Vec::new();
+            let audit_time = std::time::Instant::now();
+            for i in 0..if bench { 1 } else { 128 } {
+                panels.push(audit::panel(
+                    src.as_ref(),
+                    i,
+                    if bench { 30_000_000 } else { 20_000_000 },
+                    &mut summary,
+                )?);
+            }
+            summary.save(dest)?;
+            eprintln!(
+                "archive verification seconds {:.3}",
+                audit_time.elapsed().as_secs_f64()
+            );
+            let bootstrap_time = std::time::Instant::now();
+            inference::run(dest, &panels, bench)?;
+            eprintln!(
+                "bootstrap seconds {:.3}",
+                bootstrap_time.elapsed().as_secs_f64()
+            );
+            Ok(())
+        }
+        [op, archive, manifest] if op == "tables" => tables18(archive.as_ref(), manifest.as_ref()),
+        [op, src, dest, count] if op == "pack" => pack(src.as_ref(), dest.as_ref(), n(count)),
+        _ => Err("research 20 tables ARCHIVE MANIFEST | pack RAW NEW_PACKED PANELS".into()),
+    }
+}

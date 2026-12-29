@@ -8,7 +8,7 @@ fn lines(raw: &Path, i: usize, name: &str) -> io::Result<impl Iterator<Item = io
             .skip(1),
     )
 }
-fn tables(raw: &Path, i: usize) -> io::Result<Models18> {
+pub(super) fn tables(raw: &Path, i: usize) -> io::Result<Models18> {
     let mut q: Models18 = std::array::from_fn(|_| Table::new(Input::Full));
     let mut seen = [[false; STATES]; 4];
     for line in lines(raw, i, "tables")? {

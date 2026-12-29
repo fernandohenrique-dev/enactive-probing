@@ -1,6 +1,7 @@
 //! Stage 18. Frozen timing tables share the Stage 17 learner and physical world.
 use super::*;
 pub mod replay;
+pub mod temporal;
 
 const NAMES: [&str; 10] = [
     "original",
