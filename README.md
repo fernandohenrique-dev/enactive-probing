@@ -4,7 +4,7 @@
 
 Enactive Probing is an independent research project built in deterministic Rust. It examines how small tabular learners adapt to change in seeded environments. The simulations need no language model or external service.
 
-[Illustrated guide](docs/understanding-enactivism.md) · [Latest results](experiments/20-temporal-organization/README.md) · [Research questions](docs/research-questions.md) · [20 completed stages](#research-record) · [Run it locally](#run-it-locally)
+[Illustrated guide](docs/understanding-enactivism.md) · [Latest results](experiments/21-first-contact-and-continued-exploration/README.md) · [Research questions](docs/research-questions.md) · [21 completed stages](#research-record) · [Run it locally](#run-it-locally)
 
 ## A quick guide to enactivism
 
@@ -31,6 +31,23 @@ In the enactive view developed by Francisco Varela, Evan Thompson and Eleanor Ro
 These experiments test specific behaviors in a simulation. The simulator defines the survival rule. Whether an agent can develop its own sense of what matters remains open.
 
 [Meet Bittorio](docs/bittorio.md) · [Look up a term](docs/glossary.md) · [Read the Stages 10–14 review](reviews/stages-10-14/README.md)
+
+## Stage 21 results
+
+**When does access to the other site help most?** After the first completed encounter. Giving the agent more chances to redirect afterward improved its ability to distinguish a real change from a false alarm. Giving it more chances only until that encounter had a much smaller effect.
+
+Each copy started from the same history. A real reversal moved the informative site. In the sham world it stayed put. Discrimination measures how much more often a copy switched its ordinary preference after a real change than in sham.
+
+| When extra redirects were allowed | Switch after reversal | Switch in sham | Discrimination |
+|---|---:|---:|---:|
+| Neither phase | 1.012% | 0.056% | 0.957 points |
+| Through first feedback only | 1.073% | 0.058% | 1.015 points |
+| After first feedback only | 4.860% | 1.439% | 3.421 points |
+| Both phases | 5.295% | 1.412% | 3.882 points |
+
+Opening access afterward beat opening it initially by **2.406 percentage points** (adjusted interval +2.094 to +2.721). **No change passed all safeguards.** Both rules that improved discrimination also increased false alarms beyond the approved limit. Neither established that average sham lifetime stayed within the allowed loss.
+
+All 4,194,304 assigned continuations counted, including collapses. The experiment changed permission to explore. The controller could decline, and ordinary choices could still reach either site. [Stage 21 report](experiments/21-first-contact-and-continued-exploration/README.md) · [Measurements and checks](experiments/21-first-contact-and-continued-exploration/TABLES.md)
 
 ## Stage 20 results
 
@@ -183,6 +200,18 @@ cargo run --locked --release --features desktop --bin embodied-mind-ui
 
 The app opens on Stage 9. Select **Stage 17 · Preserving alternatives** and **View archived study** to compare survival curves by condition and see the primary paired interval. Stages 14–16 also use archived studies. Select **Stage 13 · Command coverage** and **Run experiment** to recompute reversal and sham totals. Expand the scheduled changes to see which choices actually changed. Stage 12 compares command histories. Stage 11 displays alarm, deadline and random probe counts. Stage 10 shows the reversal and sham trajectories.
 
+### Verify Stage 21 from published counts
+
+The research tool reconstructs all 30 protected comparisons from integer counts across 128 paired panels. Choose a fresh output directory.
+
+```sh
+D=experiments/21-first-contact-and-continued-exploration
+cargo run --release --locked --manifest-path research/Cargo.toml --target-dir target -- 21 verify "$D/results" target/stage21-verified
+cmp "$D/results/protected.csv" target/stage21-verified/protected.csv
+```
+
+The [full reproduction instructions](experiments/21-first-contact-and-continued-exploration/NOTES.md) include the frozen inputs, benchmark and physical trajectory checks.
+
 ### Check the Stage 20 intervals
 
 The published integer panel table is enough to reproduce the paired bootstrap without generating new simulated lives. Use a fresh output directory.
@@ -287,6 +316,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 18 | [Why does switching policies help?](experiments/18-policy-handoff/README.md) · [Approved design](experiments/18-policy-handoff/DESIGN.md) · [Reproduction](experiments/18-policy-handoff/NOTES.md) |
 | 19 | [Responsiveness and reversal–sham discrimination](experiments/19-responsiveness-and-discrimination/README.md) · [Exploratory fixed-controller contrasts and independent audit](experiments/19-responsiveness-and-discrimination/CLARIFICATIONS.md) |
 | 20 | [Temporal organization of exploration opportunities](experiments/20-temporal-organization/README.md) · [Approved design](experiments/20-temporal-organization/DESIGN.md) · [Reproduction](experiments/20-temporal-organization/NOTES.md) |
+| 21 | [First contact and continued exploration](experiments/21-first-contact-and-continued-exploration/README.md) · [Approved design](experiments/21-first-contact-and-continued-exploration/DESIGN.md) · [Protected comparisons](experiments/21-first-contact-and-continued-exploration/TABLES.md) · [Reproduction](experiments/21-first-contact-and-continued-exploration/NOTES.md) |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.
 

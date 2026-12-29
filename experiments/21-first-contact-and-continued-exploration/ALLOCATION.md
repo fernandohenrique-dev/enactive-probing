@@ -15,3 +15,16 @@ One panel supplied 32,768 world continuations and 16,384 comparisons between pos
 | Combined audit and inference | 2.47 | 168,312,832 |
 
 The panel contained 46,402,323 raw bytes and 6,291,796 compressed bytes. Projected totals were 5.53 GiB raw and 0.75 GiB packed. The external drive had 140 GiB free before collection. Ideal six-worker projections were 193 seconds for collection and 62 seconds for packing, before contention. The serial audit measured 0.894 seconds per benchmark panel, projecting about 114 seconds. Inference took 1.577 seconds on identical contributions. Distinct panels also require sorting heterogeneous draws and resampling secondary measures. Performance projections do not affect the allocation.
+
+## Prospective run
+
+Collection used the sealed 128-panel allocation. The six streams per panel contained **6,140,200,424 raw bytes** and **802,669,449 compressed bytes**, excluding manifests. The [768 digest pairs](results/manifest.csv) identify those streams. The raw and packed records remain on external storage. The [frozen table digests](results/provenance.txt) identify the restored inputs.
+
+| Operation | Elapsed seconds | Maximum resident bytes |
+|---|---:|---:|
+| Collection with trajectory checks | 318.54 | 10,223,616 |
+| Compression and digest checks | 293.02 | 5,898,240 |
+| Archive audit and inference | 191.02 | 233,078,784 |
+| Separate verification of protected comparisons | 0.45 | 16,465,920 |
+
+Within the analysis command, archive verification took 179.774 seconds and inference took 11.166 seconds. The prospective run contained 4,194,304 world continuations. No benchmark assignments entered the results. [Reproduction and verification coverage](NOTES.md) · [Scientific report](README.md)
