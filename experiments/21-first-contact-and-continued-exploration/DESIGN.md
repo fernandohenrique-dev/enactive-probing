@@ -1,6 +1,6 @@
 # Stage 21 · First Contact and Continued Exploration
 
-**Prospective design v0.1 · Pending written approval**
+**Prospective design v0.1 · Approved**
 
 Does the discrimination advantage of unrestricted exploration arise mainly from permission to redirect **through the first completed encounter with the physical alternative**, or from permission **after that encounter**? Can either change improve recognition relative to even access while preserving sham performance and viability?
 
@@ -139,11 +139,13 @@ Compare **EE with EU** and **UE with UU** separately within each matched set and
 3. Reconstruct switch flags independently from physical visits, assay and life streams. Reconcile denominators, including single surviving twins, across arms, panels and assignment strata. Verify G = C − B = EU − UE, T = B + C and both differences of simple effects for J on assignment and panel totals. Check D = R − S and 2M = R + S. Swapping the phase labels in the contrast matrix must reverse G, exchange B and C, and preserve J and T.
 4. Verify every decompressed shard against its raw digest. Archive integer panel contributions, draw digest, conditional support and all adjusted and pointwise estimates. Reproduce the decision table from panel contributions independently. Stop on any disagreement before scientific interpretation. Preserve failed records and investigate without replacing assignments or changing criteria.
 
-## Decisions requested for written approval
+## Approved decisions
 
 1. The four permission rules, physical-contact trigger, original clock and unchanged learner architecture.
 2. Fresh paired population, full assigned denominators, separate contact, survival, capacity and repeat measures, and limited conditional interpretation.
 3. Primary dominance comparison, ±0.5-point dominance and interaction margins, +1-point EE improvement criterion, sham and viability safeguards, and the 30-interval family.
 4. Exact trajectory agreement, verification coverage, prospective freeze and separation of any future retrospective subgroup work.
 
-**Status remains pending.** This document records the proposed design and validation protocol only.
+**Written approval recorded before implementation.** The owner approved v0.1 at commit `772537f`, including all four decisions, prospective hypotheses, margins, multiplicity family and validation protocol. Implementation, off-sample validation, benchmarking, prospective collection, independent verification and publication are authorized. The separate retrospective subgroup restriction remains in force.
+
+Record absent first contact distinctly from contact at offset zero. Assert complete physical trajectory identity for the paired post-contact permissions whenever the triggering update leaves zero redirect tokens, including exhaustion on that encounter. Account for every one of the 48 nominal positions per assigned life, including all unavailable positions following death. These requirements clarify validation and preserve the registered estimands.
