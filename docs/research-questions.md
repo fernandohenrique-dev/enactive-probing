@@ -61,3 +61,9 @@ The primary question concerns ordinary preference 48 bouts after a hidden bounda
 [Stage 17](../experiments/17-preserving-alternative-experience/NOTES.md) found a +0.619-point advantage with a paired 95% interval of +0.351 to +0.896. The interval fell below the approved +1 target. The agent was ready more often before the boundary, but its recognition score did not clearly exceed that of a policy tracking only recent redirects. The result leaves the contribution of recent physical experience unresolved.
 
 The [full research record](../README.md#research-record) separates each protocol from the observations collected under it.
+
+## 7. Does switching reveal a change in the world?
+
+If an agent becomes more willing to switch sites, it can switch more often when the world changes and also when everything stays the same. Stage 18 observed both effects and missed the registered sham safeguard. Stage 19 measured the two switch rates separately on those archived assignments. Its exploratory fixed-controller history interaction for the fraction of switches associated with real reversals was +2.834 points [0.948, 4.792] at balanced prevalence. The interactions for discrimination and signed recognition remained inconclusive. [Stage 18 safeguards](../experiments/18-policy-handoff/README.md) · [Stage 19 clarifications](../experiments/19-responsiveness-and-discrimination/CLARIFICATIONS.md)
+
+Stage 20 gives matched copies five opportunities to redirect. The first and last opportunities happen at the same times. Only the intervening gaps change. A copy can decline, reach either physical site through ordinary choice, spend its last token, or die before an opportunity arrives. The difference between real-reversal switching and sham switching counts all those possibilities in the assigned denominator. [Stage 20 design and results](../experiments/20-temporal-organization/README.md)

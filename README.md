@@ -4,7 +4,7 @@
 
 Enactive Probing is an independent research project built in deterministic Rust. We study how small tabular learners adapt to change in seeded environments. The simulations need no language model or external service.
 
-[Illustrated guide](docs/understanding-enactivism.md) · [Stage 18 results](experiments/18-policy-handoff/README.md) · [Research questions](docs/research-questions.md) · [18 completed stages](#research-record) · [Run it locally](#run-it-locally)
+[Illustrated guide](docs/understanding-enactivism.md) · [Latest results](experiments/20-temporal-organization/README.md) · [Research questions](docs/research-questions.md) · [20 completed stages](#research-record) · [Run it locally](#run-it-locally)
 
 ## A quick guide to enactivism
 
@@ -31,6 +31,14 @@ In the enactive view developed by Francisco Varela, Evan Thompson and Eleanor Ro
 These experiments test specific behaviors in a simulation. We supply the survival rule. Whether an agent can develop its own sense of what matters remains open.
 
 [Meet Bittorio](docs/bittorio.md) · [Look up a term](docs/glossary.md) · [Read the Stages 10–14 review](reviews/stages-10-14/README.md)
+
+## Stage 20 results
+
+**Does spacing five chances to explore help an agent notice when the world changes?** We tested the same starting agent on three schedules. It could accept or decline each offer. We counted a switch only when it had sampled the new site and changed its ordinary preference before the next pulse. Switching in a sham world counted against discrimination.
+
+Even spacing changed discrimination by **+0.028 percentage points** (adjusted interval −0.011 to +0.067). Moving the longer gaps from the ends to the middle changed it by **+0.033 points** (−0.012 to +0.079). Both differences fell inside the ±1-point practical band set before the run.
+
+The unrestricted controller switched more often in both worlds. Its reversal–sham difference was **3.760 points**, compared with **0.872–0.916** across the five-offer schedules. All 4,194,304 assigned continuations counted, including collapses. [Full results and safeguards](experiments/20-temporal-organization/README.md) · [Numbers and denominators](experiments/20-temporal-organization/TABLES.md)
 
 ## Stage 17 results
 
@@ -175,7 +183,19 @@ cargo run --locked --release --features desktop --bin embodied-mind-ui
 
 The app opens on Stage 9. Select **Stage 17 · Preserving alternatives** and **View archived study** to compare survival curves by condition and see the primary paired interval. Stages 14–16 also use archived studies. Select **Stage 13 · Command coverage** and **Run experiment** to recompute reversal and sham totals. Expand the scheduled changes to see which choices actually changed. Stage 12 compares command histories. Stage 11 displays alarm, deadline and random probe counts. Stage 10 shows the reversal and sham trajectories.
 
-### Check the headline result
+### Check the Stage 20 intervals
+
+The published integer panel table is enough to reproduce the paired bootstrap without generating new simulated lives. Use a fresh output directory.
+
+```sh
+D=experiments/20-temporal-organization
+cargo run --release --locked --manifest-path research/Cargo.toml --target-dir target -- 20 intervals "$D/results/panel-contributions.csv" target/stage20-intervals
+cmp "$D/results/intervals.csv" target/stage20-intervals/intervals.csv
+```
+
+The [full reproduction protocol](experiments/20-temporal-organization/NOTES.md) also covers frozen-table restoration, the fresh-root simulation and physical-encounter verification.
+
+### Reproduce the historical Stage 17 estimate
 
 All experiment code, archive processing, statistics and trace replay use Rust. The [research tools](research/README.md) build separately so the simulation engine keeps its standard-library build.
 
@@ -265,7 +285,8 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 16 | [Did exploration or the environment drive the decline?](experiments/16-exploration-and-environment/NOTES.md) · [Tables](experiments/16-exploration-and-environment/README.md) · [Approved design](experiments/16-exploration-and-environment/DESIGN.md) |
 | 17 | [Can the agent keep an alternative available for comparison?](experiments/17-preserving-alternative-experience/NOTES.md) · [Tables](experiments/17-preserving-alternative-experience/README.md) · [Approved design](experiments/17-preserving-alternative-experience/DESIGN.md) |
 | 18 | [Why does switching policies help?](experiments/18-policy-handoff/README.md) · [Approved design](experiments/18-policy-handoff/DESIGN.md) · [Reproduction](experiments/18-policy-handoff/NOTES.md) |
-| 18 | [Why does switching policies help?](experiments/18-policy-handoff/DESIGN.md) · Draft awaiting written approval |
+| 19 | [Responsiveness and reversal–sham discrimination](experiments/19-responsiveness-and-discrimination/README.md) · [Exploratory fixed-controller contrasts and independent audit](experiments/19-responsiveness-and-discrimination/CLARIFICATIONS.md) |
+| 20 | [Temporal organization of exploration opportunities](experiments/20-temporal-organization/README.md) · [Approved design](experiments/20-temporal-organization/DESIGN.md) · [Reproduction](experiments/20-temporal-organization/NOTES.md) |
 
 Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.
 

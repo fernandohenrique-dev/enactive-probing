@@ -77,6 +77,8 @@ The learner with recent visit information was ready more often. Its recognition 
 
 The [Stage 17 results](../experiments/17-preserving-alternative-experience/NOTES.md) leave an important distinction open. Keeping a comparison available and using it to recognize change are separate achievements.
 
+Stage 20 gives copies of the forager five chances to redirect on different schedules. An ordinary step can still take it to the other site. The experiment asks whether spacing these chances helps the forager change its preference selectively when the world changes. [Temporal organization of exploration opportunities](../experiments/20-temporal-organization/README.md)
+
 ## Where the analogy ends
 
 The forager is an illustration of a program. Its body, paths and stones help us picture a choice. Its actual inputs, costs and objective come from the simulator. The experiments can test whether a particular history changes behavior and survival. Biological autonomy, subjective experience and the origin of the agent's own goals remain open.
