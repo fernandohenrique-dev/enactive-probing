@@ -1,0 +1,4 @@
+Assignment-world rows 2097152; prefix assignments 262144; roots 32768.
+Every detailed status was reconstructed before comparison with its recorded label. Zero row mismatches. Priority status counts [222752, 64, 54296, 222959, 862344, 640272, 11, 94454].
+Qualifying world switches with a dead opposite world 3210.
+All sparse status, 4x4 event, and 3x3 registered transition counts independently reproduced from assignment flags.

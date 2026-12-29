@@ -27,12 +27,16 @@ The physical A→B minus B→A difference for the primary was −0.039 [−0.265
 
 Replacing the controller with an independently trained member of its own family improved net recognition by **4.099 points [3.496, 4.748]**. The interval for the extra benefit of replacing it with the other family fell entirely inside ±0.5 points. Together these meet the exploratory criteria for a generic replacement effect. An evaluator applied every handoff. The experiment measures how a change of policy affects the use of experience under that intervention.
 
+Pooled equivalence applies to the equal-weight mean of the two history families. For independent cross-family minus independent same-family replacement, the A-built estimate was **+0.761 [−0.034, +1.545]** points and the H-built estimate was **−0.716 [−1.568, +0.102]**. Both intervals extend beyond the ±0.5-point equivalence band. Within-family equivalence is unresolved. The opposite estimates could cancel in the mean. Establishing a difference between the two effects would require their paired contrast.
+
 **Direct use of inherited observations.** In reversal, original and cross-family readers first disagreed within 48 bouts in 49.32% of A-prefix assignments and 55.81% of H-prefix assignments. The following percentages are conditional on reaching that first disagreement. Excluding pre-handoff observations affected only the exposure lookup.
 
 | Prefix | Original reader changed its action | Incoming reader changed its action | Readers still disagreed after both restrictions |
 |---|---:|---:|---:|
 | A | 55.93% | 11.77% | 41.28% |
 | H | 15.63% | 32.21% | 66.52% |
+
+**Reading the first-disagreement partitions.** Each assignment supplies one change in the paired reversal–sham score. The reversal partition places that whole change in a bucket using the first disagreement in reversal. The sham partition independently places the same change in a bucket using the first disagreement in sham. For A-built histories, each partition totals +4.118 points. The alive-without-disagreement bucket contributes +0.007 points when classified by reversal and +0.613 when classified by sham. The other world can change the paired outcome even when the readers agree throughout the classifying world. Sum buckets within one world only. Adding the two partitions would count each assignment twice.
 
 After 11 completed observations, H's full and restricted exposure bits agreed on every checked lookup. On uninterrupted reversal trajectories, 86.36% of A-prefix assignments and 85.32% of H-prefix assignments reached at least one eligible later lookup. Disagreement persisted after restriction on 14.08% and 32.07% of eligible snapshots respectively. These rates weight snapshots. Each exposure lookup holds the ordinary proposal and the remaining state fixed.
 
@@ -46,6 +50,7 @@ In real reversals, per assigned A-built history, the mean number of completed ne
 
 The run included 32,768 held-out roots and 131,072 root-and-resource assignments per sequence. The full-life arms followed both reversal and sham through collapse or 4,096 bouts. For example, 94.76% of uninterrupted A lives collapsed by the end in reversal. They remained in the primary denominator.
 
+- [Read-only feasibility assessment of responsiveness and discrimination](FEASIBILITY.md)
 - [Approved protocol](DESIGN.md) and [Rust reproduction commands and data dictionary](NOTES.md)
 - [All registered and diagnostic intervals](intervals.csv) and [paired panel contributions](panels.csv.gz)
 - [Visit and accuracy estimates](visit-intervals.csv) and [their panel contributions](visit-panels.csv.gz)
