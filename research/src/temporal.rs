@@ -2,6 +2,8 @@
 use super::*;
 mod audit;
 mod inference;
+mod mechanisms;
+mod tables;
 use flate2::{Compression, write::GzEncoder};
 const NAMES: [&str; 6] = ["assays", "life", "offers", "outcomes", "trace", "visits"];
 fn tables18(stage: &Path, manifest: &Path) -> Result {
@@ -78,6 +80,13 @@ fn pack(src: &Path, dest: &Path, count: usize) -> Result {
 }
 pub fn run(args: &[String]) -> Result {
     match args {
+        [op, src, out] if op == "mechanisms" => mechanisms::run(src.as_ref(), out.as_ref()),
+        [op, archive, dest] if op == "bundle-tables" => {
+            tables::bundle(archive.as_ref(), dest.as_ref())
+        }
+        [op, src, manifest, dest] if op == "restore-tables" => {
+            tables::restore(src.as_ref(), manifest.as_ref(), dest.as_ref())
+        }
         [op, src, dest, mode] if op == "analyze" => {
             let bench = match mode.as_str() {
                 "bench" => true,
