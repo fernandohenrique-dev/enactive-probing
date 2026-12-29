@@ -59,7 +59,7 @@ fn pack_panel(src: &Path, dest: &Path, i: usize, names: &[&str]) -> io::Result<(
     }
     log.flush()
 }
-fn pack(src: &Path, dest: &Path, count: usize, names: &[&str]) -> Result {
+pub(super) fn pack(src: &Path, dest: &Path, count: usize, names: &[&str]) -> Result {
     fs::create_dir(dest)?;
     std::thread::scope(|scope| -> io::Result<()> {
         let jobs: Vec<_> = (0..count.min(6))

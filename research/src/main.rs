@@ -1,4 +1,5 @@
 //! Standalone Rust archive tools. No link to the simulator or its random streams.
+mod contact;
 mod decisions;
 mod early;
 mod handoff;
@@ -103,6 +104,9 @@ fn main() -> Result {
         return Err(usage.into());
     }
     let stage = args[0].parse::<usize>().map_err(|_| usage)?;
+    if stage == 21 {
+        return contact::run(&args[1..]);
+    }
     if stage == 20 {
         return temporal::run(&args[1..]);
     }

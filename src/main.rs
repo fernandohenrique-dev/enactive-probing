@@ -20,6 +20,7 @@ const HELP: &str = "Embodied Mind — delayed-bait arena
 
 Stage 18: embodied-mind-rust --stage 18 --output NEW_DIRECTORY
 Stage 20: embodied-mind-rust --stage 20 --benchmark|--collect TABLE_DIRECTORY NEW_DIRECTORY
+Stage 21: embodied-mind-rust --stage 21 --benchmark|--collect TABLE_DIRECTORY NEW_DIRECTORY
 Stage 17: embodied-mind-rust --stage 17 --output NEW_DIRECTORY
 Stage 16: embodied-mind-rust --stage 16 --output NEW_DIRECTORY
 Stage 15: embodied-mind-rust --stage 15 --output NEW_DIRECTORY
@@ -524,9 +525,14 @@ fn main() -> ExitCode {
             }
         };
     }
-    if args.len() == 5 && args[..2] == ["--stage", "20"] {
+    if args.len() == 5 && args[0] == "--stage" && matches!(args[1].as_str(), "20" | "21") {
         use probing::discovery::revisit::pulse::viability::trajectory::attribution::maintenance::handoff::temporal;
-        return match temporal::run(&args[2], args[3].as_ref(), args[4].as_ref()) {
+        let run = if args[1] == "21" {
+            temporal::contact::run
+        } else {
+            temporal::run
+        };
+        return match run(&args[2], args[3].as_ref(), args[4].as_ref()) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
                 eprintln!("{e}");

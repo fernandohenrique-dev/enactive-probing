@@ -1,5 +1,6 @@
 //! Stage 20: externally timed permission for the existing frozen redirect.
 use super::*;
+pub mod contact;
 pub mod gaps;
 
 const OFFERS: [[usize; 5]; 3] = [[0, 9, 18, 27, 36], [0, 6, 18, 30, 36], [0, 12, 18, 24, 36]];
