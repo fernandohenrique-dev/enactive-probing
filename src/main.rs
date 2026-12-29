@@ -19,6 +19,7 @@ mod revisit_csv;
 const HELP: &str = "Embodied Mind — delayed-bait arena
 
 Stage 18: embodied-mind-rust --stage 18 --output NEW_DIRECTORY
+Stage 20: embodied-mind-rust --stage 20 --benchmark|--collect TABLE_DIRECTORY NEW_DIRECTORY
 Stage 17: embodied-mind-rust --stage 17 --output NEW_DIRECTORY
 Stage 16: embodied-mind-rust --stage 16 --output NEW_DIRECTORY
 Stage 15: embodied-mind-rust --stage 15 --output NEW_DIRECTORY
@@ -513,6 +514,16 @@ fn write_pairs(out: &mut impl Write, options: Options) -> io::Result<()> {
 
 fn main() -> ExitCode {
     let args: Vec<_> = env::args().skip(1).collect();
+    if args.len() == 6 && args[..3] == ["--stage", "20", "--visit-replay"] {
+        use probing::discovery::revisit::pulse::viability::trajectory::attribution::maintenance::handoff::temporal::gaps;
+        return match gaps::run(args[3].as_ref(), args[4].as_ref(), args[5].as_ref()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if args.len() == 5 && args[..2] == ["--stage", "20"] {
         use probing::discovery::revisit::pulse::viability::trajectory::attribution::maintenance::handoff::temporal;
         return match temporal::run(&args[2], args[3].as_ref(), args[4].as_ref()) {

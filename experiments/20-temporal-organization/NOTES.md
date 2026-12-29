@@ -45,3 +45,19 @@ The separate research binary reads the archived assay, visit and life streams an
 [Panel contributions](results/panel-contributions.csv) contain integer numerators. Pair counts are denominators within panel, group and schedule. Incoming-H minus incoming-A compares the two timing controllers' schedule effects with builder balanced. Absolute lifetime estimates are percentages of the 4,096-bout horizon. Q is the fraction of observed switches in reversal at balanced world prevalence. Undefined conditional estimates and draws are explicit. Only the 16 pooled decision-rule intervals have multiplicity-adjusted limits. Other intervals are pointwise. The bootstrap seed is 202016 and the digest covers one byte per selected panel in draw-major order.
 
 [Encounter rates](results/encounter-rates.csv) report actual numerator, denominator, ratio and pointwise bounds. An unrestricted planned opportunity exists on all 48 decisions. The three restricted arms have five planned opportunities each. Conditional first-feedback latency includes only lives with observed new-marker feedback by +48. A missing feedback after collapse contributes zero to assigned switch credit and no latency. The visit support table separates zero, one and repeated visits, including death before entry (reason 3), death after entry and administrative survival. Exposure and survival after handoff can both depend on the assigned schedule.
+
+For a statistics-only reproduction, run `"$RESEARCH" 20 intervals "$STAGE/results/panel-contributions.csv" "$STUDY/recomputed"` and compare its `intervals.csv` and `draws.sha256` byte for byte with the published files.
+
+### Exact visit timing
+
+The following verification pass reads the archived life and visit rows, rebuilds the same assignments from the published frozen inputs, and retains the full sequence of observed new-marker encounters. It leaves the prospective records intact and adds no cases to any estimate.
+
+```sh
+"$ENGINE" --stage 20 --visit-replay "$STUDY/inputs/raw" "$STUDY/raw" "$STUDY/feedback-times"
+"$RESEARCH" 20 pack-feedback "$STUDY/feedback-times" "$STUDY/feedback-data"
+"$RESEARCH" 20 feedback-manifest "$STUDY/feedback-data" "$STUDY/feedback-manifest.csv"
+"$RESEARCH" 20 manifest "$STUDY/data" "$STUDY/stream-manifest.csv"
+"$RESEARCH" 20 report "$STUDY/analysis" "$STUDY/mechanisms" "$STUDY/TABLES.md"
+```
+
+Each feedback bitset starts at the boundary, with one bit per bout. The CSV stores little-endian *word order*. Within each 16-digit hexadecimal word the least significant bit is the earliest bout. Trailing zero words are omitted. An empty string means there was no new-site feedback. Subtract successive set-bit offsets to recover all intervisit gaps. Fatal settlement with observed feedback sets the corresponding bit. Verification compares first, last, gap extrema, ordinary and redirected counts, +48 contact, terminal reserve, tokens, death and lifetime for every assigned continuation.

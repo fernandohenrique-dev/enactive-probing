@@ -355,6 +355,7 @@ pub(super) fn panel(dir: &Path, i: usize, base: i32, summary: &mut Summary) -> R
         }
     }
     check_traces(path("trace"), &l, &a, &v, sample)?;
+    check_assignment_contrasts(&o, &sums[0]);
     Ok(sums)
 }
 // Recover physical feedback, finished bouts and reserve on every sampled continuation.
@@ -436,4 +437,31 @@ fn check_traces(
         assert_eq!(s[6], assays[id * 6 + 3][5] + assays[id * 6 + 3][6]);
     }
     Ok(())
+}
+
+// Form both contrasts on each matched set before summing. Twice the
+// regularity contrast preserves exact integer arithmetic for its mixture.
+fn check_assignment_contrasts(rows: &[[i32; 5]], pooled: &[[i64; 8]; 4]) {
+    let mut direct = [[0i64; 8]; 2];
+    for set in rows.chunks_exact(8) {
+        let mut arm = [[0; 8]; 3];
+        for (a, pair) in arm.iter_mut().zip(set.chunks_exact(2)) {
+            let r = pair[0];
+            let s = pair[1];
+            *a = [r[1] - s[1], r[1], s[1], r[1] + s[1], r[2], s[2], r[3], s[3]];
+        }
+        for j in 0..8 {
+            direct[0][j] += i64::from(2 * arm[0][j] - arm[1][j] - arm[2][j]);
+            direct[1][j] += i64::from(arm[1][j] - arm[2][j]);
+        }
+    }
+    let levels = pooled.map(|a| [a[1] - a[2], a[1], a[2], a[1] + a[2], a[3], a[4], a[5], a[6]]);
+    for j in 0..8 {
+        assert_eq!(direct[0][j], 2 * levels[0][j] - levels[1][j] - levels[2][j]);
+        assert_eq!(direct[1][j], levels[1][j] - levels[2][j]);
+    }
+    for row in direct {
+        assert_eq!(row[0], row[1] - row[2]);
+        assert_eq!(row[3], row[1] + row[2]);
+    }
 }

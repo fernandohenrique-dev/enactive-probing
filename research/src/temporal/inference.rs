@@ -210,3 +210,18 @@ fn contrast_and_bounds() {
     assert!(metrics([0.; 7])[9].is_nan());
     assert_eq!(percent(&[0., 100.], 0.025), 2.5);
 }
+
+// A public reproduction entry point needs only the small integer panel table.
+pub(super) fn from_csv(source: &Path, dest: &Path) -> Result {
+    let mut panels = vec![[[[0i64; 8]; 4]; 13]; 128];
+    let count = rows(source.to_owned(), |line, r| {
+        let i = line / 52;
+        let g = line / 4 % 13;
+        let arm = line % 4;
+        assert_eq!((n(r[0]), r[1], r[2]), (i, GROUPS[g], LAB[arm]));
+        panels[i][g][arm] = std::array::from_fn(|j| r[j + 3].parse().unwrap());
+    })?;
+    assert_eq!(count, 128 * 13 * 4);
+    fs::create_dir(dest)?;
+    run(dest, &panels, false)
+}

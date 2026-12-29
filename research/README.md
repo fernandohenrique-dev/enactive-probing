@@ -56,6 +56,8 @@ For a fresh collection, build the engine with `cargo build --locked --release --
 
 For the Stage 18 collection, matched replay, panel analysis and archive commands, see [Stage 18 reproduction](../experiments/18-policy-handoff/NOTES.md).
 
+Stage 19 uses the [retrospective archive protocol](../experiments/19-responsiveness-and-discrimination/NOTES.md). Stage 20 uses [frozen inputs and fresh roots](../experiments/20-temporal-organization/NOTES.md), with 100,000 paired draws across 128 panels. The public panel table also permits a statistics-only reproduction.
+
 ## Tests
 
 ```sh

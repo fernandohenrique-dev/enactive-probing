@@ -3,6 +3,7 @@ use super::*;
 mod audit;
 mod inference;
 mod mechanisms;
+mod report;
 mod tables;
 use flate2::{Compression, write::GzEncoder};
 const NAMES: [&str; 6] = ["assays", "life", "offers", "outcomes", "trace", "visits"];
@@ -35,13 +36,13 @@ fn tables18(stage: &Path, manifest: &Path) -> Result {
     }
     Ok(())
 }
-fn pack_panel(src: &Path, dest: &Path, i: usize) -> io::Result<()> {
+fn pack_panel(src: &Path, dest: &Path, i: usize, names: &[&str]) -> io::Result<()> {
     let mut log = output(&dest.join(format!("{i:03}-manifest.csv")))?;
     writeln!(
         log,
         "stream,raw_bytes,packed_bytes,raw_sha256,packed_sha256"
     )?;
-    for name in NAMES {
+    for name in names {
         let source = src.join(format!("{i:03}-{name}.csv"));
         let packed = dest.join(format!("{i:03}-{name}.csv.gz"));
         let mut gz = GzEncoder::new(output(&packed)?, Compression::fast());
@@ -58,14 +59,14 @@ fn pack_panel(src: &Path, dest: &Path, i: usize) -> io::Result<()> {
     }
     log.flush()
 }
-fn pack(src: &Path, dest: &Path, count: usize) -> Result {
+fn pack(src: &Path, dest: &Path, count: usize, names: &[&str]) -> Result {
     fs::create_dir(dest)?;
     std::thread::scope(|scope| -> io::Result<()> {
         let jobs: Vec<_> = (0..count.min(6))
             .map(|lane| {
                 scope.spawn(move || -> io::Result<()> {
                     for i in (lane..count).step_by(6) {
-                        pack_panel(src, dest, i)?;
+                        pack_panel(src, dest, i, names)?;
                     }
                     Ok(())
                 })
@@ -80,6 +81,30 @@ fn pack(src: &Path, dest: &Path, count: usize) -> Result {
 }
 pub fn run(args: &[String]) -> Result {
     match args {
+        [op, analysis, mech, dest] if op == "report" => {
+            report::run(analysis.as_ref(), mech.as_ref(), dest.as_ref())
+        }
+        [op, src, dest] if op == "pack-feedback" => {
+            pack(src.as_ref(), dest.as_ref(), 128, &["new-feedback"])
+        }
+        [op, src, dest] if op == "manifest" || op == "feedback-manifest" => {
+            let mut f = output(Path::new(dest))?;
+            writeln!(
+                f,
+                "panel,stream,raw_bytes,packed_bytes,raw_sha256,packed_sha256"
+            )?;
+            for i in 0..128 {
+                let p = Path::new(src).join(format!("{i:03}-manifest.csv"));
+                let text = fs::read_to_string(p)?;
+                assert_eq!(text.lines().count(), if op == "manifest" { 7 } else { 2 });
+                for line in text.lines().skip(1) {
+                    writeln!(f, "{i},{line}")?;
+                }
+            }
+            f.flush()?;
+            Ok(())
+        }
+        [op, src, out] if op == "intervals" => inference::from_csv(src.as_ref(), out.as_ref()),
         [op, src, out] if op == "mechanisms" => mechanisms::run(src.as_ref(), out.as_ref()),
         [op, archive, dest] if op == "bundle-tables" => {
             tables::bundle(archive.as_ref(), dest.as_ref())
@@ -120,7 +145,9 @@ pub fn run(args: &[String]) -> Result {
             Ok(())
         }
         [op, archive, manifest] if op == "tables" => tables18(archive.as_ref(), manifest.as_ref()),
-        [op, src, dest, count] if op == "pack" => pack(src.as_ref(), dest.as_ref(), n(count)),
+        [op, src, dest, count] if op == "pack" => {
+            pack(src.as_ref(), dest.as_ref(), n(count), &NAMES)
+        }
         _ => Err("research 20 tables ARCHIVE MANIFEST | pack RAW NEW_PACKED PANELS".into()),
     }
 }
