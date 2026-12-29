@@ -2,7 +2,7 @@
 
 **When the world changes without warning, can an agent afford to keep checking the alternative?**
 
-Enactive Probing is an independent research project built in deterministic Rust. We study how small tabular learners adapt to change in seeded environments. The simulations need no language model or external service.
+Enactive Probing is an independent research project built in deterministic Rust. It examines how small tabular learners adapt to change in seeded environments. The simulations need no language model or external service.
 
 [Illustrated guide](docs/understanding-enactivism.md) · [Latest results](experiments/20-temporal-organization/README.md) · [Research questions](docs/research-questions.md) · [20 completed stages](#research-record) · [Run it locally](#run-it-locally)
 
@@ -18,9 +18,9 @@ Close your eyes and touch the rim of an empty cup. Hold still for a moment. Now 
 
 In the enactive view developed by Francisco Varela, Evan Thompson and Eleanor Rosch in *The Embodied Mind*, what an organism can perceive and what matters to it take shape through its ongoing interactions with the world.
 
-**What does a cup have to do with a Rust simulation?** Our agent can probe either of two sites for food. At one site, the signal depends on how it probes. That signal guides its next decision. Should it stay for food or leave to avoid a trap? It has to choose before the outcome arrives.
+**What does a cup have to do with a Rust simulation?** The agent can probe either of two sites for food. At one site, the signal depends on how it probes. That signal guides its next decision. Should it stay for food or leave to avoid a trap? It has to choose before the outcome arrives.
 
-| Concept | The intuition | What we found |
+| Concept | The intuition | Findings |
 | --- | --- | --- |
 | **Embodied action** | What you do shapes what you can sense. | [Stage 12](experiments/12-command-and-pulse/NOTES.md) · After reversal, balanced stay-or-leave accuracy was **78%** with commands and **50%** without. A passive copy with correct commands matched the learner exactly. |
 | **Structural coupling** | What you do shapes what you encounter. Those encounters shape what you do next. | [Stage 10](experiments/10-self-directed-reversal/README.md) · When the informative site switched, **88.82%** of learners never tried the alternative in 4,096 opportunities. |
@@ -28,13 +28,13 @@ In the enactive view developed by Francisco Varela, Evan Thompson and Eleanor Ro
 
 **Why keep checking the other site?** A learner can become so good at using one site that it stops gathering evidence about the other. [Stage 17](#stage-17-results) asks whether the learner can keep a comparison available and use it when the world changes.
 
-These experiments test specific behaviors in a simulation. We supply the survival rule. Whether an agent can develop its own sense of what matters remains open.
+These experiments test specific behaviors in a simulation. The simulator defines the survival rule. Whether an agent can develop its own sense of what matters remains open.
 
 [Meet Bittorio](docs/bittorio.md) · [Look up a term](docs/glossary.md) · [Read the Stages 10–14 review](reviews/stages-10-14/README.md)
 
 ## Stage 20 results
 
-**Does spacing five chances to explore help an agent notice when the world changes?** We tested the same starting agent on three schedules. It could accept or decline each offer. We counted a switch only when it had sampled the new site and changed its ordinary preference before the next pulse. Switching in a sham world counted against discrimination.
+**Does spacing five chances to explore help an agent notice when the world changes?** Each schedule started from a copy of the same agent. It could accept or decline each offer. A switch counted only when the agent had sampled the new site and changed its ordinary preference before the next pulse. Switching in a sham world counted against discrimination.
 
 Even spacing changed discrimination by **+0.028 percentage points** (adjusted interval −0.011 to +0.067). Moving the longer gaps from the ends to the middle changed it by **+0.033 points** (−0.012 to +0.079). Both differences fell inside the ±1-point practical band set before the run.
 
@@ -42,9 +42,9 @@ The unrestricted controller switched more often in both worlds. Its reversal–s
 
 ## Stage 17 results
 
-**Tracking recent visits improved recognition by 0.619 points, below the target set before the experiment.** We changed one input in a 144-state timing table. H checks whether the agent visited the alternative in the last 11 probes. A checks whether it has visited that site at least eight times in total.
+**Tracking recent visits improved recognition by 0.619 points, below the target set before the experiment.** The experiment changed one input in a 144-state timing table. H checks whether the agent visited the alternative in the last 11 probes. A checks whether it has visited that site at least eight times in total.
 
-We tested each history twice. In **reversal**, the informative site changed without warning. In **sham**, it stayed the same. After 48 bouts, we checked which site the agent would choose before seeing the next pulse.
+Each history had two continuations. In **reversal**, the informative site changed without warning. In **sham**, it stayed the same. After 48 bouts, a preference test recorded which site the agent would choose before seeing the next pulse.
 
 | Policy | Ready before a possible change | Net recognition at 48 bouts | Mean bouts alive | Collapses |
 | --- | ---: | ---: | ---: | ---: |
@@ -53,13 +53,13 @@ We tested each history twice. In **reversal**, the informative site changed with
 
 A **ready** agent was alive, had a redirect token left and had sampled both sites using both ordinary probes and redirects across the last 12 bouts.
 
-**Net recognition** counts pairs that switched after a real change and kept the old preference in sham, then subtracts pairs with the opposite pattern. We report the difference per 100 assigned pairs. A switch required an initial preference for the old site, a visit to the other site and a subsequent preference for it. All other pairs, including ties and deaths before assessment, scored zero.
+**Net recognition** counts pairs that switched after a real change and kept the old preference in sham, then subtracts pairs with the opposite pattern. The score is the difference per 100 assigned pairs. A switch required an initial preference for the old site, a visit to the other site and a subsequent preference for it. All other pairs, including ties and deaths before assessment, scored zero.
 
-The paired 95% interval for H − A was **+0.351 to +0.896 points**. The approved test required the entire interval above +1. All further comparisons are exploratory, including the [policy crossover](#what-happened-when-we-swapped-policies).
+The paired 95% interval for H − A was **+0.351 to +0.896 points**. The approved test required the entire interval above +1. All further comparisons are exploratory, including the [policy crossover](#what-happened-when-the-policies-swapped-roles).
 
 H lived about 56 bouts longer than A on average. A simple rule that automatically revisited a missing alternative lived longer than either learner, averaging **2,222.63 bouts**. The evidence was inconclusive on whether H preserved the capacity to explore again in both conditions.
 
-We evaluated eight policies on 32,768 fresh starting histories in eight conditions each. All **2,097,152 lives** counted, including **1,151,168 collapses**. [Full results](experiments/17-preserving-alternative-experience/README.md) · [Interpretation](experiments/17-preserving-alternative-experience/NOTES.md) · [Verification](experiments/17-preserving-alternative-experience/AUDIT.md)
+The study evaluated eight policies on 32,768 fresh starting histories in eight conditions each. All **2,097,152 lives** counted, including **1,151,168 collapses**. [Full results](experiments/17-preserving-alternative-experience/README.md) · [Interpretation](experiments/17-preserving-alternative-experience/NOTES.md) · [Verification](experiments/17-preserving-alternative-experience/AUDIT.md)
 
 ## The task
 
@@ -67,13 +67,13 @@ The probing experiments use two sites, A and B. At either site the agent can iss
 
 At one site, interpreting the pulse depends on the command. For example, under one mapping, a pulse of 1 after a left probe suggests food. The same pulse after a right probe suggests a trap. Noise flips the pulse one time in eight on average. At the other site, a hidden random command replaces the agent's command in the response rule.
 
-After the initial learning period, we can change which site responds to the agent's command. We compare two continuations from the same learned state. In **reversal**, control moves to the other site. In **sham**, control stays where it was. In transfer tests, we read decisions on new layouts without updating the learner. During a live episode, the agent can still learn from each probe.
+After the initial learning period, the site that responds to the agent's command can change. Two continuations start from the same learned state. In **reversal**, control moves to the other site. In **sham**, control stays where it was. Transfer tests record decisions on new layouts without updating the learner. During a live episode, the agent can still learn from each probe.
 
 ## What changed across experiments
 
 - **Stage 10 · A learned preference can block discovery.** After reversal, 88.82% of learners never probed the alternative in 4,096 opportunities. [Results](experiments/10-self-directed-reversal/README.md)
 - **Stage 11 · A small exploration budget broke that pattern.** Redirecting 64 of 4,096 probes raised the retained switch rate from 0.74% to 89.25% with surprise timing and 89.26% with random timing. Both schedules reached equivalent final performance within the prespecified margin. Passive observers reproduced almost all switches. [Results and limitations](experiments/11-revisiting-alternatives/NOTES.md)
-- **Stage 12 · We tested what the learner did with the pulse.** We gave every learner the same site, command and pulse, then compared decisions across five versions of the learning history. [Protocol](experiments/12-command-and-pulse/DESIGN.md)
+- **Stage 12 · How did the learner use the pulse?** Each learner received the same site, command and pulse. The test compared decisions across five versions of the learning history. [Protocol](experiments/12-command-and-pulse/DESIGN.md)
 
 ## Stage 12 results
 
@@ -93,7 +93,7 @@ Across **32,768 independent seeds**, correct historical pairing improved accurac
 
 ## Stage 13 · Where to spend 64 probes
 
-In Stage 12 after reversal, learners reached **87.44%** accuracy with their more frequently practiced command and **68.51%** with the less practiced one. We tested three schedules on another 32,768 roots. Each schedule used 64 of the same 4,096 probes per continuation.
+In Stage 12 after reversal, learners reached **87.44%** accuracy with their more frequently practiced command and **68.51%** with the less practiced one. Stage 13 tested three schedules on another 32,768 roots. Each schedule used 64 of the same 4,096 probes per continuation.
 
 1. Revisit the other site and choose a random command.
 2. Divide scheduled probes equally between sites and choose a random command.
@@ -105,7 +105,7 @@ Both site-balanced schedules resolved the Stage 12 sham shortfall. The active le
 
 ## Stage 14 · When is another probe worth the cost?
 
-We gave the learner a finite reserve. It could redirect up to 64 probes or use none. A small tabular controller learned from survival across practice episodes. On unseen lives we froze its timing rule while the agent continued learning how to interpret pulses.
+The learner started with a finite reserve. It could redirect up to 64 probes or use none. A small tabular controller learned from survival across practice episodes. On unseen lives, its timing rule stayed frozen while the agent continued learning how to interpret pulses.
 
 **The learner beat an exchanged schedule but failed the full timing test.** Across 32,768 held-out roots in eight contexts, it lived 330.5 bouts longer than a control that copied another agent’s redirect times. It lived 121.0 fewer bouts than the ordinary greedy agent. At the standardized decision on bout 33, the learned rule selected slightly worse moments than random allocation at the same expected rate. In 87.64% of reversal roots, the agent had yet to observe any post-switch feedback. All 149,883 collapses in the learned arm counted.
 
@@ -113,7 +113,7 @@ The difference depended on whether the world changed. In exploratory comparisons
 
 ## Stage 15 · Same reserve, different histories
 
-We kept the 144-state budget and replaced one input with the change in reserve over the preceding 12 bouts. At the same current reserve, would the learner explore differently after deterioration, stability or recovery?
+Stage 15 kept the 144-state budget and replaced one input with the change in reserve over the preceding 12 bouts. At the same current reserve, would the learner explore differently after deterioration, stability or recovery?
 
 **The correct history did not establish a timing advantage.** Exchanging the history code within matched groups gave a reference with the same expected number of redirects. The original code's advantage was −0.0033 percentage points of the next 256 bouts (paired 95% interval −0.0100 to +0.0032). All 524,288 scheduled decisions counted, including 142,034 after collapse and 209,276 with no tokens left.
 
@@ -134,7 +134,7 @@ Each policy faced **32,768 fresh starting histories × 8 conditions = 262,144 li
 
 To investigate the [survival result](experiments/16-exploration-and-environment/NOTES.md), the evaluator changed the mapping, waived exploration fees and suppressed redirects in separate copies of the same histories. In 63,576 selected windows after the hidden boundary, decline tracked the mapping under both schedules. In **58,247** of those windows, the agent followed its ordinary choice every time.
 
-That left no deliberate redirect to compare with ordinary probes. **An ordinary choice can still move to the other site.** These windows alone cannot tell us whether the agent had sampled both sites before the change or whether another probe would have helped. Only 1,298 windows met the complementary schedule-dependent criterion, 13 short of the required minimum. The learner's ability to distinguish causes remains unresolved. [Breakdown](experiments/16-exploration-and-environment/breakdown.csv) · [Protocol](experiments/16-exploration-and-environment/DESIGN.md)
+That left no deliberate redirect to compare with ordinary probes. **An ordinary choice can still move to the other site.** These windows alone cannot show whether the agent had sampled both sites before the change or whether another probe would have helped. Only 1,298 windows met the complementary schedule-dependent criterion, 13 short of the required minimum. The learner's ability to distinguish causes remains unresolved. [Breakdown](experiments/16-exploration-and-environment/breakdown.csv) · [Protocol](experiments/16-exploration-and-environment/DESIGN.md)
 
 ## Stage 17 · Can the agent keep a useful comparison available?
 
@@ -142,9 +142,9 @@ Suppose the last 12 probes visited B once and then A eleven times. Following ano
 
 In the [approved study](experiments/17-preserving-alternative-experience/DESIGN.md), tracking recent physical visits gave no clear recognition advantage over tracking recent redirects. Removing the latest observation of the alternative from a copy of the learner also showed no clear recognition loss. The contribution of that particular observation remains unresolved.
 
-### What happened when we swapped policies?
+### What happened when the policies swapped roles?
 
-We copied each agent's state immediately before the hidden boundary. Each copy kept its observations, energy and remaining exploration budget. We then let either H or A choose when to explore for the next 48 bouts.
+Each comparison began with copies of the agent's state immediately before the hidden boundary. Each copy kept its observations, energy and remaining exploration budget. Either H or A then chose when to explore for the next 48 bouts.
 
 | Policy that built the history | Continue with A | Continue with H |
 | --- | ---: | ---: |
@@ -161,7 +161,7 @@ The evaluator chose the exact moment of the handoff in both reversal and sham. T
 
 ### A question for the ARC-AGI community
 
-**How would you test whether a new policy makes better use of earlier experience, or whether interrupting a familiar routine is enough to improve adaptation?** These results describe our two-site simulation. The connection to ARC-AGI is a shared question about generalization from limited experience. This project has no ARC-AGI benchmark score.
+**How would you test whether a new policy makes better use of earlier experience, or whether interrupting a familiar routine is enough to improve adaptation?** These results describe the two-site simulation. The connection to ARC-AGI is a shared question about generalization from limited experience. This project has no ARC-AGI benchmark score.
 
 ## Run it locally
 
