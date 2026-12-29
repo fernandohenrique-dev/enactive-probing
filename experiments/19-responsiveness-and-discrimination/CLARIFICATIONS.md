@@ -15,6 +15,8 @@ A′ reads cumulative experience and H′ reads recent experience. Both were tra
 
 All values are points, using the same 10,000 paired whole-panel draws. The positive average supports an exploratory H′ advantage across these histories. The interaction intervals admit meaningful differences in either direction. History-dependent compatibility remains unresolved. The earlier +1.477 signed relative interaction equals twice the fixed mean before rounding. The earlier pooled +0.023 signed relative contrast equals half the fixed interaction. Equivalence at the original margin cannot simply be transferred to the doubled scale.
 
+**Q has a distinct exploratory history interaction.** The H′ minus A′ change in the fraction of switches occurring in reversal was +0.714 points on A-built histories and −2.119 on H-built histories. The direct A-built minus H-built difference was **+2.834 points [0.948, 4.792]** under balanced prevalence. The fixed interactions for discrimination (+0.104 [−0.838, +1.005]) and signed recognition (+0.046 [−0.900, +0.951]) remained inconclusive. Q conditions on a switch and has a policy-dependent denominator. Its interaction concerns the composition of observed switches.
+
 ## First completed alternative feedback
 
 Among the 14,230 assignments that moved from neither switching to reversal-only switching, the following counts concern the reversal world. Offset zero is the boundary bout.
