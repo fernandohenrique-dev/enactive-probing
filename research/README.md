@@ -1,4 +1,4 @@
-# Rust tools for reproducing Stages 10–17
+# Rust tools for reproducing Stages 10–21
 
 The `research` executable reads the study archives, reconstructs decisions and computes paired intervals. It builds separately from the engine and does not import the simulator. Compression uses the Rust backend of `flate2`. SHA-256 checks use `sha2`. Both are pinned in the [tool lockfile](Cargo.lock).
 
@@ -57,6 +57,8 @@ For a fresh collection, build the engine with `cargo build --locked --release --
 For the Stage 18 collection, matched replay, panel analysis and archive commands, see [Stage 18 reproduction](../experiments/18-policy-handoff/NOTES.md).
 
 Stage 19 uses the [retrospective archive protocol](../experiments/19-responsiveness-and-discrimination/NOTES.md). Stage 20 uses [frozen inputs and fresh roots](../experiments/20-temporal-organization/NOTES.md), with 100,000 paired draws across 128 panels. The public panel table also permits a statistics-only reproduction.
+
+Stage 21 compares redirect permissions before and after the first completed alternative feedback. The [verification commands](../experiments/21-first-contact-and-continued-exploration/NOTES.md) use the published integer panels for the 30 protected comparisons. The complete run also reconstructs the contact, permission and cost ledgers for all 48 positions per assigned life.
 
 ## Tests
 

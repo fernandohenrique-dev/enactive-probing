@@ -125,3 +125,65 @@ fn namespaces() {
         assert!(keys.insert(root));
     }
 }
+
+#[test]
+fn guard_rejects_divergence_after_last_token_or_final_position() {
+    let w = World::new(block(51_000_000, 0), false, &mut io::sink()).unwrap();
+    let start = (State::initial(&w, 0), Ledger::default());
+    for (first, tokens) in [(None, 1), (Some(0), 0), (Some(15), 0), (Some(47), 1)] {
+        let mut branch = Branch::new(&start);
+        branch.first = first;
+        branch.trigger[0] = 64;
+        branch.trigger[1] = tokens;
+        let group = std::array::from_fn(|_| branch.clone());
+        check_guards(&group, [None, None]);
+        for initial in 0..2 {
+            let mut violation = [None; 2];
+            violation[initial] = Some(23);
+            assert!(std::panic::catch_unwind(|| check_guards(&group, violation)).is_err());
+        }
+    }
+}
+
+#[test]
+fn terminal_positions_preserve_the_original_clock() {
+    let w = World::new(block(51_000_001, 2), false, &mut io::sink()).unwrap();
+    let mut s = State::initial(&w, 0);
+    s.energy = 0;
+    let start = (s, Ledger::default());
+    let q = std::array::from_fn(|_| Table::new(Input::Full));
+    let trial = Trial {
+        w: &w,
+        k: 0,
+        c: 0,
+        q: &q,
+        tags: LABELS.map(str::to_owned),
+    };
+    let tmp = std::env::temp_dir().join(format!("terminal-positions-{}", std::process::id()));
+    fs::create_dir(&tmp).unwrap();
+    let mut trace = writer(&tmp, 0, "trace", "unused").unwrap();
+    for first in [None, Some(0), Some(8), Some(47)] {
+        for arm in 0..4 {
+            let mut b = Branch::new(&start);
+            b.first = first;
+            for off in 0..48 {
+                assert!(
+                    trial
+                        .advance(&mut b, arm, off, &mut trace)
+                        .unwrap()
+                        .is_none()
+                );
+                let unrestricted = if first.is_some_and(|t| off > t) {
+                    arm >= 2
+                } else {
+                    arm % 2 == 1
+                };
+                let slot = matches!(off, 0 | 9 | 18 | 27 | 36);
+                assert_eq!(b.events[off], if slot || unrestricted { 2 } else { 0 });
+            }
+            assert_eq!(b.state.bouts, 0);
+        }
+    }
+    drop(trace);
+    fs::remove_dir_all(tmp).unwrap();
+}

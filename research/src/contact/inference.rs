@@ -357,6 +357,7 @@ pub(super) fn verify(src: &Path, dest: &Path) -> Result {
         }
     }
     file.flush()?;
+    audit_decisions(&src.join("decisions.csv"), &b)?;
     let verdicts = decision(b);
     assert_eq!(verdicts, fs::read_to_string(src.join("decisions.csv"))?);
     fs::write(dest.join("decisions.csv"), verdicts)?;
@@ -395,4 +396,67 @@ fn matrix_and_limits() {
             .count(),
         30
     );
+}
+
+// Check gate order independently of the classifier used to generate decisions.csv.
+fn audit_decisions(path: &Path, bounds: &Bounds) -> Result {
+    let pairs = [
+        (10, 0),
+        (11, 0),
+        (4, 0),
+        (4, 3),
+        (6, 0),
+        (6, 3),
+        (12, 0),
+        (12, 3),
+    ];
+    let count = rows(path.to_owned(), |i, r| {
+        let (contrast, measure) = pairs[i];
+        assert_eq!((r[0], r[1]), (LABELS[contrast], MEASURES[measure]));
+        let table = bounds[contrast];
+        let [lower, upper] = table[measure];
+        let threshold = if matches!(contrast, 10 | 11) { 0.5 } else { 1. };
+        let class = match r[2] {
+            "small" => lower.abs().max(upper.abs()) < threshold,
+            "positive" => lower > threshold,
+            "negative" => upper < -threshold,
+            "unresolved" => {
+                (lower..=upper).contains(&threshold) || (lower..=upper).contains(&-threshold)
+            }
+            _ => false,
+        };
+        assert!(class);
+        if measure == 3 || matches!(contrast, 10 | 11) {
+            assert_eq!(r[3], "NA");
+            return;
+        }
+        let margins = [
+            (0, table[0][0] - 1.),
+            (1, table[1][0]),
+            (2, 1. - table[2][1]),
+            (4, table[4][0] + 2.),
+            (5, table[5][0] + 2.),
+            (6, table[6][0] + 2.),
+            (7, table[7][0] + 2.),
+        ];
+        let failure = margins.iter().find(|(_, slack)| *slack <= 0.);
+        assert_eq!(r[3], failure.map_or("none", |(m, _)| MEASURES[*m]));
+    })?;
+    assert_eq!(count, pairs.len());
+    Ok(())
+}
+#[test]
+fn strict_safeguards() {
+    let mut b = [[[0.; 2]; 8]; 13];
+    b[4][0] = [1.01, 2.];
+    b[4][1] = [0.01, 2.];
+    b[4][2] = [-0.1, 1.];
+    assert!(decision(b).contains("UE-EE,D,positive,S"));
+    b[4][2][1] = 0.99;
+    b[4][7][0] = -2.;
+    assert!(decision(b).contains("UE-EE,D,positive,lifetime_S"));
+    b[4][7][0] = -1.99;
+    assert!(decision(b).contains("UE-EE,D,positive,none"));
+    b[4][0][0] = 1.;
+    assert!(decision(b).contains("UE-EE,D,unresolved,D"));
 }
