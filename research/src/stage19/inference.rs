@@ -316,3 +316,86 @@ pub(super) fn finish(
     panel_file.flush()?;
     Ok(())
 }
+
+/// Hold the identity of the independently trained reader fixed across prefixes.
+pub(crate) fn clarify(source: &Path, out: &Path) -> Result {
+    fs::create_dir(out)?;
+    super::accounting::run_to(source, out)?;
+    for name in ["conditional-intervals.csv", "conditional-panels.csv"] {
+        assert_eq!(
+            digest(File::open(out.join(name))?)?,
+            digest(File::open(source.join(name))?)?
+        );
+    }
+    let mut panels = vec![Totals::default(); 128];
+    let mut seen = HashSet::new();
+    rows(source.join("panel-totals.csv"), |_, r| {
+        let (i, d, x, a) = (n(r[0]), n(r[1]), n(r[2]), n(r[3]));
+        assert!(seen.insert((i, d, x, a)));
+        panels[i].counts[d][x][a] = [4, 5, 6, 7].map(|j| r[j].parse().unwrap());
+        assert_eq!(panels[i].counts[d][x][a][0], 512);
+    })?;
+    assert_eq!(seen.len(), 128 * 2 * 2 * 4);
+    let fixed = |t: &Totals| {
+        let a = t.effect(2, 0, 2, 3);
+        let h = t.effect(2, 1, 3, 2);
+        let relative_h = t.effect(2, 1, 2, 3);
+        let pooled = t.effect(2, 2, 2, 3);
+        let mean = std::array::from_fn(|j| (a[j] + h[j]) / 2.);
+        let difference = std::array::from_fn(|j| a[j] - h[j]);
+        for j in 0..6 {
+            assert!((2. * mean[j] - (a[j] - relative_h[j])).abs() < 1e-9);
+            if j != 4 {
+                assert!((difference[j] - 2. * pooled[j]).abs() < 1e-9);
+            }
+        }
+        [a, h, mean, difference]
+    };
+    let mut full = Totals::default();
+    for t in &panels {
+        full.weighted(t, 1);
+    }
+    let point = fixed(&full);
+    let mut rng = stats::Pcg::new(182016);
+    let mut draws: [[Vec<f64>; 6]; 4] = Default::default();
+    for _ in 0..10000 {
+        let mut w = [0u8; 128];
+        for _ in 0..128 {
+            w[rng.index(7)] += 1;
+        }
+        let mut t = Totals::default();
+        for (p, n) in panels.iter().zip(w) {
+            if n > 0 {
+                t.weighted(p, i64::from(n));
+            }
+        }
+        for (i, v) in fixed(&t).into_iter().enumerate() {
+            for (j, z) in v.into_iter().enumerate() {
+                draws[i][j].push(z);
+            }
+        }
+    }
+    let mut file = csv(
+        &out.join("fixed-controller.csv"),
+        "history_or_contrast,measure,H_prime_minus_A_prime,lower,upper",
+    )?;
+    for (i, v) in draws.into_iter().enumerate() {
+        for (j, draw) in v.into_iter().enumerate() {
+            let [l, h] = stats::bounds(draw);
+            writeln!(
+                file,
+                "{},{},{},{l},{h}",
+                [
+                    "A-built",
+                    "H-built",
+                    "equal-weight average",
+                    "A-built minus H-built"
+                ][i],
+                ["R", "S", "U", "D", "Q", "signed"][j],
+                point[i][j]
+            )?;
+        }
+    }
+    file.flush()?;
+    Ok(())
+}

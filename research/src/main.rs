@@ -102,6 +102,9 @@ fn main() -> Result {
         return Err(usage.into());
     }
     let stage = args[0].parse::<usize>().map_err(|_| usage)?;
+    if stage == 19 && args.len() == 4 && args[1] == "clarify" {
+        return stage19::inference::clarify(Path::new(&args[2]), Path::new(&args[3]));
+    }
     if stage == 19 && args.len() == 3 && args[1] == "report" {
         return stage19::review::write(Path::new(&args[2]));
     }

@@ -3,7 +3,7 @@ use super::*;
 use std::collections::{BTreeMap, HashSet};
 pub(crate) mod accounting;
 mod evidence;
-mod inference;
+pub(crate) mod inference;
 pub(crate) mod review;
 const COMPARISONS: [(usize, usize); 4] = [(0, 1), (0, 2), (0, 3), (2, 3)];
 const ARCHIVE: &str = "experiments/18-policy-handoff";

@@ -98,7 +98,7 @@ pub(crate) fn write(out: &Path) -> Result {
     }
     writeln!(
         f,
-        "\n## Encounters, resources and availability\n\nSelected transitions below use reversal-world records from arm 0 to arm 1, pooled across both histories. The full table includes every observed cell and both worlds. Means use the indicated cell count, with first-feedback latency conditional on a completed new-site observation. Energy is measured in reserve units.\n\n| Transition | Arm | N | Initial energy | Initial tokens | New ordinary | New redirected | First feedback offset | Charges | End tokens | Alive at +48 (%) |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"
+        "\n## Encounters, resources and availability\n\nSelected transitions below use reversal-world records from arm 0 to arm 1, pooled across both histories. The full table includes every observed cell and both worlds. Means use the indicated cell count, with first-feedback latency conditional on a completed new-site observation. Energy is measured in reserve units.\n\n| Transition | Arm | N | Initial energy | Initial tokens | New ordinary | New redirected | Completed alternative feedback (n) | First feedback offset | Charges | End tokens | Alive at +48 (%) |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"
     )?;
     let mut sub = Groups::new();
     rows(out.join("encounters.csv"), |_, r| {
@@ -112,12 +112,13 @@ pub(crate) fn write(out: &Path) -> Result {
         let mean = |j: usize| v[j] as f64 / v[0] as f64;
         writeln!(
             f,
-            "| 0 → {p} | {a} | {} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} | {:.2} |",
+            "| 0 → {p} | {a} | {} | {:.2} | {:.2} | {:.2} | {:.2} | {} | {:.2} | {:.2} | {:.2} | {:.2} |",
             v[0],
             mean(1),
             mean(2),
             mean(8),
             mean(9),
+            v[17],
             v[16] as f64 / v[17] as f64,
             mean(11),
             mean(13),

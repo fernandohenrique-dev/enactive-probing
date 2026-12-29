@@ -30,3 +30,7 @@ All Stage 19 measures are exploratory. Prefix 0 is A, 1 is H, 2 pools them and 3
 | verification.txt, ledger-audit.txt | Reconstruction and statistical checks, trace coverage and independent four-status-to-outcome accounting |
 
 The paired bootstrap uses the archived 10,000 draw vectors of 128 panels. The files retain the support for conditional estimates. A draw with zero support makes its interval unavailable. The stage report is prepared for local review under the approval recorded in [the design](DESIGN.md).
+
+[Exploratory reporting clarifications](CLARIFICATIONS.md) · [Read-only assessment of encounter spacing](TEMPORAL-OPPORTUNITY.md)
+
+Run `target/release/research 19 clarify "$REVIEW" "$REVIEW/clarifications"` with a fresh destination to reconstruct the eight statuses and compute fixed-controller intervals from the archived panel totals.

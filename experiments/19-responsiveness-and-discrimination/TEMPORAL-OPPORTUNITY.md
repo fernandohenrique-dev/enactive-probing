@@ -1,0 +1,27 @@
+# Temporal organization of encounters · Read-only scientific assessment
+
+**Question for review.** Given identical starting histories, resources and frozen controller identity, does changing the spacing of offered opportunities to revisit the alternative improve reversal–sham discrimination while keeping false switches and viability within prespecified limits?
+
+## What earlier controls established
+
+| Study | Timing control and finding | Remaining ambiguity |
+|---|---|---|
+| [11 · Surprise versus random timing](../11-revisiting-alternatives/NOTES.md) | One redirect per 64-bout window under both schedules. Median first new-site visit occurred at bouts 6 and 28. The final switch difference was −0.02 points [−0.05, +0.01]. | Earlier contact and better final discrimination are different outcomes. Near-ceiling final preference left little scope for an endpoint difference. |
+| [14 · Exchanged schedules](../14-exploration-and-viability/NOTES.md) | L exceeded Y by 8.069 lifetime points. Recipients died before executing 2,504,780 planned slots. The within-state timing gain was −0.130 points. | Exchange preserved the distribution of planned times. Recipient survival, actual completed encounters and local evidence differed. |
+| [15 · Reserve history and schedule exchange](../15-reserve-trajectory/README.md) | T exceeded Y by 7.599 lifetime points. The matched reserve-history timing estimate was −0.00335 points [−0.01001, +0.00323]. | Transferring a schedule and testing one decision at matched reserve ask different questions. Exact token matching sharply reduced overlap. |
+| [16 · Schedule replay and fees](../16-exploration-and-environment/NOTES.md) | Paid, fee-waived and suppressed redirects across both mappings distinguished fee costs from displaced actions on complete copies. | Suppression changes the amount of exposure. Death truncates complete-window comparisons. |
+| [17 · Sham-donor schedule exchange](../17-preserving-alternative-experience/NOTES.md) | Both recipient worlds received the same donated sham slots. H realized 9.890 more redirects than Y in reversal and 6.528 more in sham. Omitting one recent observation produced no clear recognition loss. | Donor and recipient deaths and alignment to their hidden boundaries changed the delivered schedule. |
+| [18 · Early versus delayed handoff](../18-policy-handoff/README.md) | Equal planned 12-bout controller windows produced an early-minus-delayed gain of +0.271 [0.141, 0.409], below the +0.5 margin. | Controller duration leaves realized encounters free to vary. The early window also leaves more recovery time before +48. |
+| [19 · Observed continuations](CLARIFICATIONS.md) | Almost all of the net discrimination increase occurred in assignments with differing completed exposure counts. | Stratification on realized encounters selects on policy consequences. Timing, exposure quantity and survival can move together. |
+
+## What the current archives permit
+
+The Stage 18/19 full-population records support first completed alternative-feedback offset, counts of completed ordinary and redirected encounters at +48, checkpoint availability, expenditure and remaining tokens. The assay checkpoints give coarser counts of total feedback and redirects. They cannot supply every alternative-encounter timestamp. Complete sampled traces cover the lowest held-out root in each physical direction per panel. Those records permit descriptive distributions of second-visit latency, gaps and ordinary returns between redirects. Report support for each: all assignments, any first visit, any second visit, and death before a later opportunity. A visit followed by later death still counts. Outcome-selected transition cells cannot stand in for the full population.
+
+## What remains unresolved
+
+A comparison that holds first opportunity time, last opportunity time, number of planned opportunities, price and observation horizon fixed could vary the spacing of the interior opportunities. For example, a shorter versus longer first-to-second gap with compensating spacing later would test the total effect of those two schedules. Keeping the first and last slots aligned separates spacing from earlier onset and longer recovery. Compare schedules within the same prefix and controller, with the same world draws in each branch. Offer times must be assigned independently of subsequent feedback. An evaluator aligning a window to a hidden change tests its intervention; the agent does not thereby detect when to begin it.
+
+Keep planned offers, feasible offers, accepted redirects, completed alternative feedback and ordinary visits distinct. A dead or exhausted recipient stays in its assigned schedule group. Assess early and final R, S and discrimination, sham false switches, energy, tokens and lifetime. Matching total offers does not guarantee equal delivered evidence. Requiring equal completed visits after assignment introduces selection again. A direct effect specifically of timing identical delivered evidence would require a different intervention. For the count-based ordinary learner, changing only the order of identical cell increments leaves the final frozen preference unchanged; effects of order can still arise before the endpoint through online choices, costs, survival and subsequent encounters.
+
+This is a question and feasibility assessment for review. No new experimental allocation, controller or simulation is part of it.
