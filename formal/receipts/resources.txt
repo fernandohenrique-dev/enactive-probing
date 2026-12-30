@@ -1,0 +1,22 @@
+wall_seconds=4.845792 exit=0
+samples=44 peak_KiB=924
+completed_directory_KiB=932
+before
+Wed Dec 30 21:15:43 UTC 2026
+available_internal_KiB=11782736
+available_external_KiB=127124628
+after
+Wed Dec 30 21:15:48 UTC 2026
+available_internal_KiB=11783052
+available_external_KiB=127123624
+rustc 1.96.0 (ac68faa20 2026-05-25)
+Lean (version 4.37.1, arm64-apple-darwin24.6.0, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Lake version 5.0.0-src+6be762c (Lean version 4.37.1)
+elan 4.5.0 (36ddaff58 2026-11-30)
+Shared setup: elapsed downloads for Elan, Lean, then elapsed installs in seconds
+2228884 bytes, 0.523076 s
+690173677 bytes, 69.020250 s
+elan_install_s=0.025654
+unpack_verify_s=21.294275
+installed_elan_tree_KiB=3423840
+external_setup_KiB=696460

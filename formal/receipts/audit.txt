@@ -1,0 +1,42 @@
+compile_seconds=0.270382
+toolchain=leanprover/lean4:v4.37.1 synthetic controls only
+case=clean
+lake build exit=0 seconds=2.251124
+✔ [3/5] Built Proofs (2.2s)
+Build completed successfully (5 jobs).
+
+lake env lean Audit.lean exit=0 seconds=0.338751
+EP01.reconcile (d0 d1 d2 d3 : Int) :
+  d1 - d0 = d2 - d0 + (d3 - d2) + (d1 - d3) ∧ d3 - d0 = d2 - d0 + (d3 - d2) ∧ d1 - d0 - (d3 - d0) = d1 - d3
+'EP01.reconcile' depends on axioms: [propext]
+
+PASS exact types and axiom reports
+case=missing-EP01.reconcile
+lake build exit=0 seconds=0.383879
+✔ [3/5] Built Proofs (305ms)
+Build completed successfully (5 jobs).
+
+lake env lean Audit.lean exit=1 seconds=0.356967
+Audit.lean:9:2: error(lean.unknownIdentifier): Unknown identifier `EP01.reconcile`
+Audit.lean:11:7: error(lean.unknownIdentifier): Unknown identifier `EP01.reconcile`
+Audit.lean:12:14: error(lean.unknownIdentifier): Unknown constant `EP01.reconcile`
+
+PASS rejected missing theorem EP01.reconcile
+case=hole-EP01.reconcile
+lake build exit=0 seconds=0.599212
+⚠ [3/5] Built Proofs (491ms)
+warning: Proofs.lean:4:8: declaration uses `sorry`
+Build completed successfully (5 jobs).
+
+lake env lean Audit.lean exit=0 seconds=0.357908
+EP01.reconcile (d0 d1 d2 d3 : Int) :
+  d1 - d0 = d2 - d0 + (d3 - d2) + (d1 - d3) ∧ d3 - d0 = d2 - d0 + (d3 - d2) ∧ d1 - d0 - (d3 - d0) = d1 - d3
+'EP01.reconcile' depends on axioms: [sorryAx]
+
+PASS rejected sorryAx in EP01.reconcile despite successful Lean exit
+PASS EP-01 eight synthetic lookups and signed arithmetic
+PASS rejected primed swaps in four cells despite reconciled effects
+PASS rejected incorrect cumulative reader with correct table
+PASS rejected reversed L with K intact
+PASS synthetic Rust checks seconds=0.000016
+PASS pilot seconds=4.309219
