@@ -1,6 +1,8 @@
 # Formal Verification Protocol v0.1 · Enactive Probing
 
-**Draft for review · Proof pilot pending · No implementation or execution authorized**
+**Approved by Fernando · Formal Verification Protocol v0.1 · EP-01 pilot only**
+
+Written approval covers the protocol at `f7599f74787591d1f2e14b2e3efb10309636b66c55a4929c242b6e31d7218fe2`, installation of Lean 4, the first proof pilot, synthetic negative controls and measurement of elapsed time and storage. The [audit declarations](../formal/Audit.lean) fix the required types before proof development. Stage 22 remains proposed and requires separate written approval. No publication is authorized.
 
 This proposal applies the [evidence rules](../AGENTS.md#evidence-checks-for-new-work) to a mathematical guarantee. The [Stage 22 proposal](../experiments/22-controller-replacement-and-continued-exploration/DESIGN.md) at `768c642` supplies a worked specification. Its publication leaves the written approval requirement in force. No new training, allocation, fixture, retrospective subgroup analysis or simulation is part of this document.
 
@@ -74,4 +76,4 @@ Use the existing verification record or a separate dated supplement for frozen w
 - **Correspondence** — named operand sources, input manifest, independent Rust revision, checked scope, equality rule, control expectations and actual outcomes.
 - **Decision** — record proof, correspondence and evidence separately as `PENDING`, `PASS` or `HOLD`. Identify producer, reviewer, material AI assistance, inspected versus rerun evidence, unresolved issues and the permitted wording.
 
-Recheck the affected decisions when the statement, assumptions, compiler, mapping, data or implementation changes. Keep earlier receipts intact. The next decision is whether to authorize a small proof pilot and its storage budget. This proposal creates no toolchain, build target, approval or verification receipt.
+Recheck the affected decisions when the statement, assumptions, compiler, mapping, data or implementation changes. Keep earlier receipts intact. Preserve the first pilot's results separately from this protocol.
