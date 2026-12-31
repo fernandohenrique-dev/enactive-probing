@@ -2,7 +2,7 @@
 
 **Prospective design v0.2 · Pending written approval**
 
-[Previous design](DESIGN.md) · [Accepted EP-01 audit](../../docs/ep-01-independent-audit.md) · [Proposed EP-01 verification revision](../../docs/ep-01-verification-v0.2.md)
+[Previous design](DESIGN.md) · [Accepted EP-01 audit](../../docs/ep-01-independent-audit.md) · [EP-01 verification revision](../../docs/ep-01-verification-v0.2.md) · [Isolated synthetic results](../../formal/ep01-v02/README.md)
 
 Does opening redirect access after the first observation of the alternative improve discrimination more when a different timing controller takes over? How much of that difference remains with an independently trained controller from the same family? What happens to agents that switch incorrectly in a stable world?
 
@@ -247,6 +247,6 @@ Publish separate coverage statements for full online verification, sampled offli
 1. Two original builders, four frozen incoming tables, EE and EU, fresh paired worlds, the proposed scale and unchanged 144-state architecture.
 2. Primary I, direct G, F, L and K, exact reconciliation, history-specific and fixed-controller reporting and the stated practical margins.
 3. The unchanged 202-interval family, separate directional, practical, equivalence and safeguard flags, and distinct amplification and direct benefit decisions.
-4. Linked mortality and recovery accounting, keyed reconstruction, complete online checks, sampled offline verification, coverage and mutation receipts under the proposed EP-01 revision, and all historical restrictions.
+4. Linked mortality and recovery accounting, keyed reconstruction, complete online checks, sampled offline verification, coverage and mutation receipts under the separately gated study section of EP-01 v0.2, and all historical restrictions.
 
 **Status remains proposed.** No Stage 22 implementation, allocation, fixtures, benchmarking, collection or publication is authorized by this draft.

@@ -1,0 +1,2 @@
+Synthetic G/L source exchange | rustc exit=0 | required exit=101 observed exit=101
+586e3c88da528cacf6ff34f9b2117a405e4a724d3d96570b8b4f5cad0e6c590f  witness/swapped.rs

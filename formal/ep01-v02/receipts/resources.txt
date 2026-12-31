@@ -1,0 +1,12 @@
+Thu Dec 31 02:00:23 UTC 2026
+available_external_KiB=127130452
+shared_elan_tree_KiB=3423840
+setup_download_bytes=0
+replay_exit=0 wall_seconds=7.1314380168914795
+samples=62 sampled_peak_KiB=3300
+completed_KiB=3308
+inputs.sha256 matched first run
+excerpts.sha256 matched first run
+synthetic.log matched first run
+optimized.log matched first run
+witness/status.txt matched first run
