@@ -1,6 +1,10 @@
 # EP-01 · Verification revision v0.2
 
-**Proposed for written review · Documentation only**
+**Written approval recorded · Isolated EP-01 synthetic implementation and verification only**
+
+Fernando approved the verification revision at `9740d1ddb7e25c65a8b2dfb0b62dee45b25648ca631b4f510c9ad57a1611a65d`. Preserve the original proof, sources and receipts. This authorization includes the synthetic mutation suite and explicit comparisons with inherited inference behavior. The separate Stage 22 correspondence section remains gated. No study implementation, allocation, benchmarking, collection or push is authorized.
+
+**Additional synthetic controls fixed before execution.** Compare the inherited Stage 21 interval and verdict functions against literal expectations. Use deterministic panel selections with complete support, a missing draw, all draws missing and zero observed support. A missing draw must suppress the proposed interval even if the inherited filter returns finite limits. Keep the undefined count and any supported point estimate. Reject an interval computed after silently dropping unsupported draws. At margin 0.5, require [+0.10, +0.30] to be both directionally positive and practically equivalent, without practical superiority. Reject loss of either flag and a false superiority flag while preserving the input bounds. Retain exact-boundary checks. These are isolated compatibility tests, without any change to historical inference.
 
 [Accepted independent audit](ep-01-independent-audit.md) · [Approved pilot protocol](formal-verification-v0.1.md) · [Stage 22 design v0.2](../experiments/22-controller-replacement-and-continued-exploration/DESIGN-v0.2.md) · [Project evidence rules](../AGENTS.md#evidence-checks-for-new-work)
 
@@ -85,4 +89,4 @@ Apply this section only under separate study authorization. The [Stage 22 verifi
 
 For every case retain the scope, revision, sources and digests, command, tool versions, exit, unchanged baseline, one defect, fixed expectations, observed values, preserved invariants, expected and observed rejection, and first discrepant key or coefficient. Require an explicit result for each required case. Missing evidence, an escaping mutation or rejection for the wrong reason puts the affected verification on HOLD. Preserve the first failure, correct only under authorization and recheck the affected scope in a fresh directory.
 
-Record the producer and reviewer, material AI involvement, independence limits, checks inspected versus rerun and the permitted claim. Keep original receipts immutable. The new synthetic suite, actual study correspondence and all prospective outcomes remain unexecuted under this proposal.
+Record the producer and reviewer, material AI involvement, independence limits, checks inspected versus rerun and the permitted claim. Keep original receipts immutable. This approval covers only the isolated synthetic suite. Actual study correspondence and all prospective outcomes remain pending separate written authorization.
