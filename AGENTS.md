@@ -46,3 +46,18 @@ verification record and captions. Preserve prior approvals and published results
    An automated alert calls for review. Hold the affected claim on missing support
    or unresolved discrepancies. Preserve originals and link any dated correction.
    A second opinion alone cannot certify a result.
+7. **Mutation testing.** Before relying on a critical verification control,
+   demonstrate that it rejects a plausible error while unrelated invariants
+   still hold. Specify the defect, expected rejection and invariants up front.
+   Confirm that the unchanged case passes. In an isolated, labeled synthetic
+   case or disposable copy, change one thing and rerun the same control with
+   independent expectations held fixed. Never alter sealed originals.
+   For example, in the proposed Stage 22 decomposition, swap the G and L
+   formulas on inputs where G differs from L. Require the coefficient checks
+   to detect the swap even though the sum G + F + L stays unchanged.
+   An unrelated failure or a checksum mismatch alone cannot establish that
+   a behavioral check caught the defect. Record the baseline, mutation,
+   preserved invariants, expected and actual outcome in the verification record.
+   If the mutation escapes or fails for the wrong reason, hold the affected
+   claim, preserve the case and strengthen the control before relying on it.
+   These tests add no study observations and grant no new authorization.
