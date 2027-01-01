@@ -2,66 +2,101 @@
 
 **When the world changes without warning, can an agent afford to keep checking the alternative?**
 
-Enactive Probing is an independent research project built in deterministic Rust. It examines how small tabular learners adapt to change in seeded environments. The simulations need no language model or external service.
+Enactive Probing studies how simple learners discover change when exploration costs energy. In a simulated environment, a learner probes two sites for food. Only one site gives a useful signal in response to a chosen action. The informative site can change without warning.
 
-[Illustrated guide](docs/understanding-enactivism.md) · [Latest results](experiments/21-first-contact-and-continued-exploration/README.md) · [Research questions](docs/research-questions.md) · [21 completed stages](#research-record) · [Run it locally](#run-it-locally)
+**Latest result · [Stage 21](#stage-21-results)** — Extra chances to explore after first contact helped distinguish real changes from stable conditions. False alarms also increased, and no intervention passed all safeguards.
+
+The simulations run locally in deterministic Rust with fixed seeds. No language model or external service is required.
+
+[Illustrated guide](docs/understanding-enactivism.md) · [Stage 22 design](#stage-22-design) · [Research questions](docs/research-questions.md) · [21 completed stages](#research-record) · [Local setup](#local-setup)
 
 ## A quick guide to enactivism
 
-**Can you feel a circle with one fingertip?**
+**Can a fingertip detect a circle?**
 
-Close your eyes and touch the rim of an empty cup. Hold still for a moment. Now trace the edge until you reach your starting point.
+A fingertip resting on a cup touches a small part of the rim. Following the edge reveals the curve. Returning to the starting point completes the outline.
 
 ![A fingertip touches one point, follows the rim through a curve and completes a circle.](docs/illustrations/perception-and-action.png)
 
-*The edge guides your finger. Moving your finger lets you feel the shape.*
+*Conceptual illustration · The rim guides the movement. The movement reveals the shape.*
 
-In the enactive view developed by Francisco Varela, Evan Thompson and Eleanor Rosch in *The Embodied Mind*, what an organism can perceive and what matters to it take shape through its ongoing interactions with the world.
+In the enactive account developed in *The Embodied Mind*, perception takes shape through ongoing interaction between an organism and the world.
 
-**What does a cup have to do with a Rust simulation?** The agent can probe either of two sites for food. At one site, the signal depends on how it probes. That signal guides its next decision. Should it stay for food or leave to avoid a trap? It has to choose before the outcome arrives.
+**How does movement matter in the simulation?** At the informative site, the same signal can suggest food after a left probe and a trap after a right probe. The learner must decide whether to stay or leave before the outcome arrives.
 
 | Concept | The intuition | Findings |
 | --- | --- | --- |
-| **Embodied action** | What you do shapes what you can sense. | [Stage 12](experiments/12-command-and-pulse/NOTES.md) · After reversal, balanced stay-or-leave accuracy was **78%** with commands and **50%** without. A passive copy with correct commands matched the learner exactly. |
-| **Structural coupling** | What you do shapes what you encounter. Those encounters shape what you do next. | [Stage 10](experiments/10-self-directed-reversal/README.md) · When the informative site switched, **88.82%** of learners never tried the alternative in 4,096 opportunities. |
+| **Embodied action** | The action gives the signal meaning. | [Stage 12](experiments/12-command-and-pulse/NOTES.md) · After reversal, balanced stay-or-leave accuracy was **78%** with commands and **50%** without. A passive copy with correct commands matched the learner exactly. |
+| **Structural coupling** | Each choice shapes the next encounter. Feedback guides later choices. | [Stage 10](experiments/10-self-directed-reversal/README.md) · When the informative site switched, **88.82%** of learners never tried the alternative in 4,096 opportunities. |
 | **Viability** | Probing costs energy. Running out ends the chance to learn anything else. | [Stage 16](experiments/16-exploration-and-environment/NOTES.md) · Matching actions to payoffs during a decline gave **no clear survival advantage** over shuffled pairings. |
 
-**Why keep checking the other site?** A learner can become so good at using one site that it stops gathering evidence about the other. [Stage 17](#stage-17-results) asks whether the learner can keep a comparison available and use it when the world changes.
+**Why keep checking the other site?** Repeated success at one site can leave a learner with no recent evidence about the alternative. [Stage 17](#stage-17-results) tested whether recent visits help detect change.
 
-These experiments test specific behaviors in a simulation. The simulator defines the survival rule. Whether an agent can develop its own sense of what matters remains open.
+The simulator defines the costs of action and the conditions for survival. Whether an agent can develop an independent sense of what matters remains open.
 
-[Meet Bittorio](docs/bittorio.md) · [Look up a term](docs/glossary.md) · [Read the Stages 10–14 review](reviews/stages-10-14/README.md)
+[Bittorio](docs/bittorio.md) · [Glossary](docs/glossary.md) · [Stages 10–14 review](reviews/stages-10-14/README.md)
 
 ## Stage 21 results
 
-**When does access to the other site help most?** After the first completed encounter. Giving the agent more chances to redirect afterward improved its ability to distinguish a real change from a false alarm. Giving it more chances only until that encounter had a much smaller effect.
+**When does extra access to the alternative help most?** Stage 21 compared two phases of exploration, separated by the first completed observation at the alternative site. A timing controller could spend a token to redirect a probe. Restricted access (E) allowed redirects at five fixed times. Unrestricted access (U) allowed a request at every decision. The first letter covers the period through first contact. The second covers the remaining time.
 
-Each copy started from the same history. A real reversal moved the informative site. In the sham world it stayed put. Discrimination measures how much more often a copy switched its ordinary preference after a real change than in sham.
+Each starting history continued in two worlds. In **reversal**, the informative site changed. In **sham**, the informative site stayed the same. **Discrimination** is the percentage of assigned cases switching preference in reversal minus the percentage switching in sham, measured after 48 bouts. A switch required an initial preference for the old site, feedback at the alternative and a final preference for the alternative. Deaths and ties earned zero switch credit.
 
-| When extra redirects were allowed | Switch after reversal | Switch in sham | Discrimination |
+| When unrestricted access was available | Switch after reversal | Switch in sham | Discrimination |
 |---|---:|---:|---:|
-| Neither phase | 1.012% | 0.056% | 0.957 points |
-| Through first feedback only | 1.073% | 0.058% | 1.015 points |
-| After first feedback only | 4.860% | 1.439% | 3.421 points |
-| Both phases | 5.295% | 1.412% | 3.882 points |
+| **EE** · Neither phase | 1.012% | 0.056% | 0.957 points |
+| **UE** · Through first feedback only | 1.073% | 0.058% | 1.015 points |
+| **EU** · After first feedback only | 4.860% | 1.439% | 3.421 points |
+| **UU** · Both phases | 5.295% | 1.412% | 3.882 points |
 
-Opening access afterward beat opening it initially by **2.406 percentage points** (adjusted interval +2.094 to +2.721). **No change passed all safeguards.** Both rules that improved discrimination also increased false alarms beyond the approved limit. Neither established that average sham lifetime stayed within the allowed loss.
+*Each row covers 524,288 paired assignments. Rates and differences are rounded independently.*
 
-All 4,194,304 assigned continuations counted, including collapses. The experiment changed permission to explore. The controller could decline, and ordinary choices could still reach either site. [Stage 21 report](experiments/21-first-contact-and-continued-exploration/README.md) · [Measurements and checks](experiments/21-first-contact-and-continued-exploration/TABLES.md)
+Access after first contact (EU) improved discrimination by **2.406 percentage points** over access through first contact alone (UE). The adjusted 99.8333% interval was **+2.094 to +2.721**. Both EU and UU exceeded the false-alarm limit. Neither established acceptable lifetime preservation in sham.
+
+All 4,194,304 assigned continuations counted, including collapses. A controller could decline a redirect, and ordinary choices could reach either site. The comparison measures the effect of permission. The contribution of individual repeat visits remains open.
+
+[Stage 21 report](experiments/21-first-contact-and-continued-exploration/README.md) · [Measurements and checks](experiments/21-first-contact-and-continued-exploration/TABLES.md) · [Reproduce the comparisons](#verify-stage-21-from-published-counts)
+
+## Stage 22 design
+
+**Does replacing the timing controller change the benefit of continued exploration?** The [Stage 22 design](experiments/22-controller-replacement-and-continued-exploration/DESIGN-v0.2.md) compares restricted access (EE) with continued access after first contact (EU). Four conditions separate the effects of replacing a controller and changing the rule for timing exploration.
+
+- Continue with the original controller.
+- Switch between the original cumulative-visit and recent-visit controllers.
+- Replace the controller with an independently trained version from the same family.
+- Replace the controller with an independently trained version from the other family.
+
+The planned comparison measures changes in discrimination, false alarms and survival.
+
+**Stage 21 remains the latest completed experiment.** Stage 22 awaits separate authorization for prospective collection.
+
+### Verification before collection
+
+A [Lean 4 proof](formal/Proofs.lean) checks the algebra behind the planned comparisons. The [independent audit](docs/ep-01-independent-audit.md) identified a separate risk. Exchanging two contributions can preserve a correct total while assigning the wrong value to each component. [Synthetic Rust tests](formal/ep01-v02/README.md) check the individual coefficients and deliberately introduce such errors. The checks establish no experimental outcome.
 
 ## Stage 20 results
 
-**Does spacing five chances to explore help an agent notice when the world changes?** Each schedule started from a copy of the same agent. It could accept or decline each offer. A switch counted only when the agent had sampled the new site and changed its ordinary preference before the next pulse. Switching in a sham world counted against discrimination.
+**Does the spacing of five exploration opportunities matter?** Each schedule started from a copy of the same learner. The controller could accept or decline each offer. The first and last offers stayed fixed. The preference test took place after 48 bouts, before the next pulse.
 
-Even spacing changed discrimination by **+0.028 percentage points** (adjusted interval −0.011 to +0.067). Moving the longer gaps from the ends to the middle changed it by **+0.033 points** (−0.012 to +0.079). Both differences fell inside the ±1-point practical band set before the run.
+Even spacing versus the average of two irregular schedules changed discrimination by **+0.028 percentage points** (adjusted interval −0.011 to +0.067). Short outer gaps versus long outer gaps changed discrimination by **+0.033 points** (−0.012 to +0.079). Both differences fell inside the ±1-point practical band set before the run.
 
-The unrestricted controller switched more often in both worlds. Its reversal–sham difference was **3.760 points**, compared with **0.872–0.916** across the five-offer schedules. All 4,194,304 assigned continuations counted, including collapses. [Full results and safeguards](experiments/20-temporal-organization/README.md) · [Numbers and denominators](experiments/20-temporal-organization/TABLES.md)
+The unrestricted controller switched more often in both worlds. The reversal–sham difference was **3.760 points**, compared with **0.872–0.916** across the five-offer schedules. Unrestricted access also changed the number of available opportunities. All 4,194,304 assigned continuations counted, including collapses. [Full results and safeguards](experiments/20-temporal-organization/README.md) · [Numbers and denominators](experiments/20-temporal-organization/TABLES.md)
+
+## Stage 19 · Responsiveness and discrimination
+
+[Stage 19](experiments/19-responsiveness-and-discrimination/README.md) reanalyzed the Stage 18 records. Replacing the timing controller with a controller from the other family raised switching by **5.502 percentage points in reversal** and **1.900 points in sham**. Discrimination increased by **3.602 points** (paired 95% interval +3.183 to +4.033). The analysis was exploratory. Differences in the evidence gathered along each path limit conclusions about the interpretation of identical observations. [Denominators and independent checks](experiments/19-responsiveness-and-discrimination/CLARIFICATIONS.md)
+
+## Stage 18 · Controller replacement
+
+[Stage 18](experiments/18-policy-handoff/README.md) repeated the Stage 17 crossover on fresh starting histories. Net recognition improved by **3.656 points** (paired 95% interval +3.233 to +4.094). False switches in sham rose by **1.900 points** (+1.609 to +2.202), exceeding the registered +1-point ceiling. All subsequent comparisons in Stage 18 remain exploratory, including the gain from an independently trained replacement within the same family.
+
+Net recognition scores the joint pattern of preferences in a pair of worlds. Stage 19 discrimination uses the two switch rates separately. The measures can differ when one copy dies or has no strict preference.
 
 ## Stage 17 results
 
-**Tracking recent visits improved recognition by 0.619 points, below the target set before the experiment.** The experiment changed one input in a 144-state timing table. H checks whether the agent visited the alternative in the last 11 probes. A checks whether it has visited that site at least eight times in total.
+**Tracking recent visits improved recognition by 0.619 points, below the target set before the experiment.** The experiment changed one input in a 144-state timing table. H checks whether the agent visited the alternative in the last 11 probes. A checks for at least eight visits to the alternative in total.
 
-Each history had two continuations. In **reversal**, the informative site changed without warning. In **sham**, it stayed the same. After 48 bouts, a preference test recorded which site the agent would choose before seeing the next pulse.
+Each history had two continuations. In **reversal**, the informative site changed without warning. In **sham**, the informative site stayed the same. After 48 bouts, a preference test recorded which site the agent would choose before seeing the next pulse.
 
 | Policy | Ready before a possible change | Net recognition at 48 bouts | Mean bouts alive | Collapses |
 | --- | ---: | ---: | ---: | ---: |
@@ -70,7 +105,7 @@ Each history had two continuations. In **reversal**, the informative site change
 
 A **ready** agent was alive, had a redirect token left and had sampled both sites using both ordinary probes and redirects across the last 12 bouts.
 
-**Net recognition** counts pairs that switched after a real change and kept the old preference in sham, then subtracts pairs with the opposite pattern. The score is the difference per 100 assigned pairs. A switch required an initial preference for the old site, a visit to the other site and a subsequent preference for it. All other pairs, including ties and deaths before assessment, scored zero.
+**Net recognition** counts pairs that switched after a real change and kept the old preference in sham, then subtracts pairs with the opposite pattern. The score is the difference per 100 assigned pairs. A switch required an initial preference for the old site, a visit to the alternative and a subsequent preference for the alternative. All other pairs, including ties and deaths before assessment, scored zero.
 
 The paired 95% interval for H − A was **+0.351 to +0.896 points**. The approved test required the entire interval above +1. All further comparisons are exploratory, including the [policy crossover](#what-happened-when-the-policies-swapped-roles).
 
@@ -84,7 +119,7 @@ The probing experiments use two sites, A and B. At either site the agent can iss
 
 At one site, interpreting the pulse depends on the command. For example, under one mapping, a pulse of 1 after a left probe suggests food. The same pulse after a right probe suggests a trap. Noise flips the pulse one time in eight on average. At the other site, a hidden random command replaces the agent's command in the response rule.
 
-After the initial learning period, the site that responds to the agent's command can change. Two continuations start from the same learned state. In **reversal**, control moves to the other site. In **sham**, control stays where it was. Transfer tests record decisions on new layouts without updating the learner. During a live episode, the agent can still learn from each probe.
+After the initial learning period, the site that responds to the agent's command can change. Two continuations start from the same learned state. In **reversal**, control moves to the other site. In **sham**, control remains at the original site. Transfer tests record decisions on new layouts without updating the learner. During a live episode, the agent can still learn from each probe.
 
 ## What changed across experiments
 
@@ -94,11 +129,11 @@ After the initial learning period, the site that responds to the agent's command
 
 ## Stage 12 results
 
-**Choosing the right site and interpreting its signal came apart.** Replay chose the informative site 99.92% of the time and scored 50.00% on the balanced decision test. Each row uses the same donor's observations. The first test lets the learner choose where to probe. The second tests both commands equally at the newly informative site after reversal. Balanced accuracy gives equal weight to staying with food and leaving a trap.
+**Accurate site selection did not guarantee accurate signal interpretation.** Replay chose the informative site 99.92% of the time and scored 50.00% on the balanced decision test. Each row uses the same donor's observations. The first test lets the learner choose where to probe. The second tests both commands equally at the newly informative site after reversal. Balanced accuracy gives equal weight to staying with food and leaving a trap.
 
 | Learning history | Chose informative site | Matched decision accuracy |
 | --- | ---: | ---: |
-| Active learner with its executed commands | 99.99% | **77.98%** |
+| Active learner with recorded commands | 99.99% | **77.98%** |
 | Observer with command labels shuffled within site and phase | 98.79% | 58.09% |
 | Replay with independent command labels | 99.92% | 50.00% |
 | Observer with command labels removed | 99.99% | 50.00% |
@@ -110,7 +145,7 @@ Across **32,768 independent seeds**, correct historical pairing improved accurac
 
 ## Stage 13 · Where to spend 64 probes
 
-In Stage 12 after reversal, learners reached **87.44%** accuracy with their more frequently practiced command and **68.51%** with the less practiced one. Stage 13 tested three schedules on another 32,768 roots. Each schedule used 64 of the same 4,096 probes per continuation.
+In Stage 12 after reversal, learners reached **87.44%** accuracy with the more frequently practiced command and **68.51%** with the less practiced one. Stage 13 tested three schedules on another 32,768 roots. Each schedule used 64 of the same 4,096 probes per continuation.
 
 1. Revisit the other site and choose a random command.
 2. Divide scheduled probes equally between sites and choose a random command.
@@ -122,9 +157,9 @@ Both site-balanced schedules resolved the Stage 12 sham shortfall. The active le
 
 ## Stage 14 · When is another probe worth the cost?
 
-The learner started with a finite reserve. It could redirect up to 64 probes or use none. A small tabular controller learned from survival across practice episodes. On unseen lives, its timing rule stayed frozen while the agent continued learning how to interpret pulses.
+The learner started with a finite reserve and could redirect up to 64 probes. A small tabular controller learned from survival across practice episodes. On unseen lives, the timing rule stayed frozen while the agent continued learning how to interpret pulses.
 
-**The learner beat an exchanged schedule but failed the full timing test.** Across 32,768 held-out roots in eight contexts, it lived 330.5 bouts longer than a control that copied another agent’s redirect times. It lived 121.0 fewer bouts than the ordinary greedy agent. At the standardized decision on bout 33, the learned rule selected slightly worse moments than random allocation at the same expected rate. In 87.64% of reversal roots, the agent had yet to observe any post-switch feedback. All 149,883 collapses in the learned arm counted.
+**The learner beat an exchanged schedule but failed the full timing test.** Across 32,768 held-out roots in eight contexts, the learner lived 330.5 bouts longer than a control that copied another agent’s redirect times. The ordinary greedy agent lived 121.0 bouts longer than the learner. At the standardized decision on bout 33, the learned rule selected slightly worse moments than random allocation at the same expected rate. In 87.64% of reversal roots, the agent had yet to observe any post-switch feedback. All 149,883 collapses in the learned arm counted.
 
 The difference depended on whether the world changed. In exploratory comparisons over the entire challenge, learned timing gained 3.42 lifetime points over greedy in the reversal branch and lost 9.32 points when control stayed at the original site. [Report and limitations](experiments/14-exploration-and-viability/NOTES.md) · [Paired intervals](experiments/14-exploration-and-viability/README.md)
 
@@ -134,11 +169,11 @@ Stage 15 kept the 144-state budget and replaced one input with the change in res
 
 **The correct history did not establish a timing advantage.** Exchanging the history code within matched groups gave a reference with the same expected number of redirects. The original code's advantage was −0.0033 percentage points of the next 256 bouts (paired 95% interval −0.0100 to +0.0032). All 524,288 scheduled decisions counted, including 142,034 after collapse and 209,276 with no tokens left.
 
-In exploratory comparisons, changing only the history input from deterioration to recovery changed the action in **54.24%** of supported decisions. Yet the trajectory policy averaged 1,726 bouts alive, compared with 1,832 for the original Stage 14 rule and 1,980 for greedy on the same new roots. Against greedy it gained 1.30 lifetime points after reversal and lost 13.71 in sham. [Interpretation and limits](experiments/15-reserve-trajectory/NOTES.md) · [Full results](experiments/15-reserve-trajectory/README.md)
+In exploratory comparisons, changing only the history input from deterioration to recovery changed the action in **54.24%** of supported decisions. Yet the trajectory policy averaged 1,726 bouts alive, compared with 1,832 for the original Stage 14 rule and 1,980 for greedy on the same new roots. Compared with the greedy baseline, the trajectory policy gained 1.30 lifetime points after reversal and lost 13.71 in sham. [Interpretation and limits](experiments/15-reserve-trajectory/NOTES.md) · [Full results](experiments/15-reserve-trajectory/README.md)
 
 ## Stage 16 · What could the learner compare?
 
-**Stage 16 missed its survival target.** During a decline, the learner compared returns from deliberate detours with returns from ordinary probes. A control shuffled which returns went with which action when computing that comparison. Both policies had 144 timing states and could redirect up to 64 of 4,096 probes.
+**Stage 16 missed the survival target.** During a decline, the learner compared returns from deliberate detours with returns from ordinary probes. A control shuffled which returns went with which action when computing that comparison. Both policies had 144 timing states and could redirect up to 64 of 4,096 probes.
 
 | Policy | Mean bouts alive | Mean lifetime (% of horizon) | Alive at the end |
 | --- | ---: | ---: | ---: |
@@ -149,19 +184,19 @@ The paired difference **A − P was −0.654 percentage points** of the 4,096-bo
 
 Each policy faced **32,768 fresh starting histories × 8 conditions = 262,144 lives**. Every collapse counted. The interval resamples 128 paired panels, keeping related lives together. [Results](experiments/16-exploration-and-environment/README.md) · [Intervals](experiments/16-exploration-and-environment/intervals.csv) · [Verification](experiments/16-exploration-and-environment/AUDIT.md)
 
-To investigate the [survival result](experiments/16-exploration-and-environment/NOTES.md), the evaluator changed the mapping, waived exploration fees and suppressed redirects in separate copies of the same histories. In 63,576 selected windows after the hidden boundary, decline tracked the mapping under both schedules. In **58,247** of those windows, the agent followed its ordinary choice every time.
+To investigate the [survival result](experiments/16-exploration-and-environment/NOTES.md), the evaluator changed the mapping, waived exploration fees and suppressed redirects in separate copies of the same histories. In 63,576 selected windows after the hidden boundary, decline tracked the mapping under both schedules. In **58,247** of those windows, the agent followed the ordinary choice every time.
 
 That left no deliberate redirect to compare with ordinary probes. **An ordinary choice can still move to the other site.** These windows alone cannot show whether the agent had sampled both sites before the change or whether another probe would have helped. Only 1,298 windows met the complementary schedule-dependent criterion, 13 short of the required minimum. The learner's ability to distinguish causes remains unresolved. [Breakdown](experiments/16-exploration-and-environment/breakdown.csv) · [Protocol](experiments/16-exploration-and-environment/DESIGN.md)
 
 ## Stage 17 · Can the agent keep a useful comparison available?
 
-Suppose the last 12 probes visited B once and then A eleven times. Following another proposal for A would remove B from the next window. H can see that B is missing from the last 11 probes and decide whether to spend a token to revisit it.
+**Illustrative example.** A sequence of 12 probes visits B once and then A eleven times. Another probe at A would remove B from the next window. H can detect the absence of B from the last 11 probes and decide whether to spend a token on a return visit.
 
 In the [approved study](experiments/17-preserving-alternative-experience/DESIGN.md), tracking recent physical visits gave no clear recognition advantage over tracking recent redirects. Removing the latest observation of the alternative from a copy of the learner also showed no clear recognition loss. The contribution of that particular observation remains unresolved.
 
 ### What happened when the policies swapped roles?
 
-Each comparison began with copies of the agent's state immediately before the hidden boundary. Each copy kept its observations, energy and remaining exploration budget. Either H or A then chose when to explore for the next 48 bouts.
+Each comparison began with copies of the agent's state immediately before the hidden boundary. Observations, energy and remaining exploration budget were identical across copies of each history. Either H or A then chose when to explore for the next 48 bouts.
 
 | Policy that built the history | Continue with A | Continue with H |
 | --- | ---: | ---: |
@@ -174,11 +209,11 @@ Each comparison began with copies of the agent's state immediately before the hi
 
 The evaluator chose the exact moment of the handoff in both reversal and sham. The agent never chose when to switch policies. Earlier behavior also changed the resources and evidence each copy inherited. Which of these differences explains the gain remains open.
 
-[Stage 18](experiments/18-policy-handoff/README.md) reproduced the crossover on fresh roots. Switching improved net recognition by 3.66 points [3.23, 4.09], while false switches in sham rose by 1.90 points [1.61, 2.20], exceeding the registered +1 ceiling. Independent same-family replacements also improved recognition.
+[Stage 18](experiments/18-policy-handoff/README.md) tested the crossover on fresh starting histories with a separate limit on false switches.
 
-## Run it locally
+## Local setup
 
-With a Rust toolchain supporting the 2024 edition, run these commands from the repository root. The engine and CLI use the Rust standard library. The optional desktop interface uses egui through eframe.
+The commands below run from the repository root and require a Rust toolchain supporting the 2024 edition. The engine and CLI use the Rust standard library. The optional desktop interface uses egui through eframe.
 
 ### Inspect one seed
 
@@ -222,7 +257,7 @@ The [full reproduction protocol](experiments/20-temporal-organization/NOTES.md) 
 
 ### Reproduce the historical Stage 17 estimate
 
-All experiment code, archive processing, statistics and trace replay use Rust. The [research tools](research/README.md) build separately so the simulation engine keeps its standard-library build.
+All experiment code, archive processing, statistics and trace replay use Rust. The [research tools](research/README.md) build separately to keep the simulation engine independent of additional libraries.
 
 ```sh
 cargo build --release --locked --manifest-path research/Cargo.toml --target-dir target
@@ -260,7 +295,7 @@ cargo run --locked -- --help
 cargo test --locked --features desktop
 ```
 
-Stage 6 writes one row per seed, timing condition, and dwell limit, using seeds 3000–3511 by default. Stage 7 writes one row per transfer bout and arm, using acquisition seeds 4000–4511 and transfer seeds 5000–5511 by default. Stage 8 exports transfer and acquisition records under the approved, fixed seed ranges. Stage 9 exports the approved reversal study across five checkpoints or its acquisition audit. The CSVs under `experiments/` are the recorded runs. The commands above write fresh copies to the project root.
+Stage 6 writes one row per seed, timing condition, and dwell limit, using seeds 3000–3511 by default. Stage 7 writes one row per transfer bout and arm, using acquisition seeds 4000–4511 and transfer seeds 5000–5511 by default. Stage 8 exports transfer and acquisition records under the approved, fixed seed ranges. Stage 9 exports the approved reversal study across five checkpoints or the acquisition audit. The CSVs under `experiments/` are the recorded runs. The commands above write fresh copies to the project root.
 
 Stage 10 uses fixed seed blocks and exports frozen assay summaries, online probe counts, and a trace audit. The deterministic engine and exports use Rust. The Rust archive tools reproduce the paired intervals.
 
@@ -305,7 +340,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 11 | [Revisiting alternatives after reversal](experiments/11-revisiting-alternatives/README.md) · [Approved design](experiments/11-revisiting-alternatives/DESIGN.md) · [Interpretation and reproduction](experiments/11-revisiting-alternatives/NOTES.md) |
 | 12 | [Using the probe command to interpret the pulse](experiments/12-command-and-pulse/README.md) · [Approved design](experiments/12-command-and-pulse/DESIGN.md) · [Interpretation and reproduction](experiments/12-command-and-pulse/NOTES.md) |
 | 13 | [Balancing command experience under a fixed probe budget](experiments/13-command-coverage/NOTES.md) · [Tables](experiments/13-command-coverage/README.md) |
-| 14 | [Can the learner tell when exploration is worth its cost?](experiments/14-exploration-and-viability/NOTES.md) · [Tables](experiments/14-exploration-and-viability/README.md) |
+| 14 | [Can the learner tell when exploration is worth the cost?](experiments/14-exploration-and-viability/NOTES.md) · [Tables](experiments/14-exploration-and-viability/README.md) |
 | 15 | [Does the path to the same reserve change when exploration pays?](experiments/15-reserve-trajectory/NOTES.md) · [Tables](experiments/15-reserve-trajectory/README.md) · [Approved design](experiments/15-reserve-trajectory/DESIGN.md) |
 | 16 | [Did exploration or the environment drive the decline?](experiments/16-exploration-and-environment/NOTES.md) · [Tables](experiments/16-exploration-and-environment/README.md) · [Approved design](experiments/16-exploration-and-environment/DESIGN.md) |
 | 17 | [Can the agent keep an alternative available for comparison?](experiments/17-preserving-alternative-experience/NOTES.md) · [Tables](experiments/17-preserving-alternative-experience/README.md) · [Approved design](experiments/17-preserving-alternative-experience/DESIGN.md) |
@@ -314,7 +349,7 @@ Repeat the Stage 2 dwell override from 1 through 13 ticks for the Stage 3 sweep.
 | 20 | [Temporal organization of exploration opportunities](experiments/20-temporal-organization/README.md) · [Approved design](experiments/20-temporal-organization/DESIGN.md) · [Reproduction](experiments/20-temporal-organization/NOTES.md) |
 | 21 | [First contact and continued exploration](experiments/21-first-contact-and-continued-exploration/README.md) · [Approved design](experiments/21-first-contact-and-continued-exploration/DESIGN.md) · [Protected comparisons](experiments/21-first-contact-and-continued-exploration/TABLES.md) · [Reproduction](experiments/21-first-contact-and-continued-exploration/NOTES.md) |
 
-Each new stage starts with a design for review. Implementation and data collection begin after approval. The reports link to archived runs, verification records and analyses. Each design defines the scope of its claims and the criteria for interpreting results.
+The [Stage 22 design](experiments/22-controller-replacement-and-continued-exploration/DESIGN-v0.2.md) sits outside the completed record. Each stage requires approval for implementation and collection. The reports link to archived runs, verification records and analyses.
 
 ## Code and data
 
@@ -329,15 +364,19 @@ Each new stage starts with a design for review. Implementation and data collecti
 | [`trajectory.rs`](src/probing/discovery/revisit/pulse/viability/trajectory.rs) | Stage 15 history inputs, energy ledgers and equal-reserve decisions |
 | [`attribution.rs`](src/probing/discovery/revisit/pulse/viability/trajectory/attribution.rs) | Stage 16 comparative returns and controlled schedule, fee and mapping interventions |
 | [`maintenance.rs`](src/probing/discovery/revisit/pulse/viability/trajectory/attribution/maintenance.rs) | Stage 17 recency, paired choices, exchanged schedules, policy crossovers and record omissions |
+| [`handoff.rs`](src/probing/discovery/revisit/pulse/viability/trajectory/attribution/maintenance/handoff.rs) | Stage 18 controller replacements and paired histories |
+| [`temporal.rs`](src/probing/discovery/revisit/pulse/viability/trajectory/attribution/maintenance/handoff/temporal.rs) | Stage 20 timing of exploration opportunities |
+| [`contact.rs`](src/probing/discovery/revisit/pulse/viability/trajectory/attribution/maintenance/handoff/temporal/contact.rs) | Stage 21 access before and after first contact |
 | [`src/main.rs`](src/main.rs) | Experiment CLI and CSV output |
 | [`src/bin/desktop.rs`](src/bin/desktop.rs) | egui desktop runner |
 | [Rust research tools](research/README.md) | Collection, trace replay, paired intervals and reproducibility checks |
 | [`experiments/`](experiments/) | Study methods, archived runs, and analysis |
+| [Formal verification](formal/README.md) | Contrast identities, scope of the proofs and links to verification records |
 
 In the delayed-bait arena, controllers share one exogenous noise field within each seed. M4 disengages at 12 units of accumulated evidence and avoids the cell for 20 ticks. The fixed-dwell controls share the avoidance window. Episode fields include `ticks_alive`, which counts ticks started alive including the fatal tick, and `early_nutrient_departures`, which counts exits before the first payout. Encounters that end before a payout because of collapse or the horizon are recorded as censored.
 
 ## Further reading
 
-Francisco J. Varela, Evan Thompson and Eleanor Rosch, *The Embodied Mind: Cognitive Science and Human Experience*, revised edition, MIT Press. Start with [the guide to Bittorio](docs/bittorio.md) alongside chapter 8, pp. 154–156. See p. 173 for embodied action and chapter 9, pp. 205–206 for viability. The [research map](docs/research-questions.md) links each question to its experimental controls and limitations.
+*The Embodied Mind: Cognitive Science and Human Experience*, revised edition, MIT Press. Chapter 8, pp. 154–156, introduces [Bittorio](docs/bittorio.md). Page 173 discusses embodied action. Chapter 9, pp. 205–206, discusses viability. The [research map](docs/research-questions.md) links each question to the corresponding experimental controls and limitations.
 
 The project is distributed under the [MIT License](LICENSE).
