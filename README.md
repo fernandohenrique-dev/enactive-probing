@@ -176,10 +176,6 @@ The evaluator chose the exact moment of the handoff in both reversal and sham. T
 
 [Stage 18](experiments/18-policy-handoff/README.md) reproduced the crossover on fresh roots. Switching improved net recognition by 3.66 points [3.23, 4.09], while false switches in sham rose by 1.90 points [1.61, 2.20], exceeding the registered +1 ceiling. Independent same-family replacements also improved recognition.
 
-### A question for the ARC-AGI community
-
-**How would you test whether a new policy makes better use of earlier experience, or whether interrupting a familiar routine is enough to improve adaptation?** These results describe the two-site simulation. The connection to ARC-AGI is a shared question about generalization from limited experience. This project has no ARC-AGI benchmark score.
-
 ## Run it locally
 
 With a Rust toolchain supporting the 2024 edition, run these commands from the repository root. The engine and CLI use the Rust standard library. The optional desktop interface uses egui through eframe.
