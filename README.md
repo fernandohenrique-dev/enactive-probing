@@ -380,3 +380,5 @@ In the delayed-bait arena, controllers share one exogenous noise field within ea
 *The Embodied Mind: Cognitive Science and Human Experience*, revised edition, MIT Press. Chapter 8, pp. 154–156, introduces [Bittorio](docs/bittorio.md). Page 173 discusses embodied action. Chapter 9, pp. 205–206, discusses viability. The [research map](docs/research-questions.md) links each question to the corresponding experimental controls and limitations.
 
 The project is distributed under the [MIT License](LICENSE).
+
+The MIT notice also accompanies the shared verification utility in [formal/verify.rs](formal/verify.rs). Keep the copyright and permission notice with copies or substantial portions of the software. Check the source and applicable terms for separately sourced datasets, images and cited works before reuse. This note leaves the existing MIT grant unchanged.
